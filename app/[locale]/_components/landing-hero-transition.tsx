@@ -44,7 +44,11 @@ export function HeroStar() {
   );
 }
 
-export function LandingHeroTransition({ hero, presentation }: Readonly<{ hero: ReactNode; presentation: ReactNode }>) {
+export function LandingHeroTransition({ hero, presentation, presentationId }: Readonly<{
+  hero: ReactNode;
+  presentation: ReactNode;
+  presentationId: string;
+}>) {
   const sceneRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const starRef = useRef<HTMLDivElement>(null);
@@ -67,6 +71,11 @@ export function LandingHeroTransition({ hero, presentation }: Readonly<{ hero: R
     const presentationContent = presentationLayer?.querySelector<HTMLElement>("[data-hero-presentation-content]");
     if (!scene || !heroLayer || !star || !halo || !burst || !veil || !presentationLayer || !frame || !origin || !presentationContent) return;
 
+    // The fragment can be resolved before the streamed section enters the document flow.
+    if (window.location.hash === `#${presentationId}` && window.scrollY === 0) {
+      presentationLayer.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
       if (introSeen || window.location.hash || window.scrollY > 48) return;
@@ -76,10 +85,10 @@ export function LandingHeroTransition({ hero, presentation }: Readonly<{ hero: R
         const stage = heroLayer.getBoundingClientRect();
         return { x: source.left - stage.left + source.width / 2, y: source.top - stage.top + source.height / 2 };
       };
-      const viewportSpan = () => Math.max(heroLayer.clientWidth, window.innerHeight);
+      const viewportSpan = () => Math.max(heroLayer.clientWidth, heroLayer.clientHeight);
       const headerHeight = () => Number.parseFloat(getComputedStyle(heroLayer).top) || 0;
-      const intentDistance = () => Math.min(48, window.innerHeight * 0.06);
-      const apertureCenter = () => (window.innerHeight - headerHeight()) * 0.43;
+      const intentDistance = () => Math.min(48, heroLayer.clientHeight * 0.06);
+      const apertureCenter = () => heroLayer.clientHeight * 0.43;
       const centerX = () => (heroLayer.clientWidth - star.offsetWidth) / 2;
       const centerY = () => apertureCenter() - star.offsetHeight / 2;
       const root = document.documentElement;
@@ -108,7 +117,7 @@ export function LandingHeroTransition({ hero, presentation }: Readonly<{ hero: R
         }, {
           x: centerX,
           y: centerY,
-          scale: () => Math.min(heroLayer.clientWidth, window.innerHeight) * 0.36 / star.offsetWidth,
+          scale: () => Math.min(heroLayer.clientWidth, heroLayer.clientHeight) * 0.36 / star.offsetWidth,
           rotation: -14,
           duration: 0.205,
           ease: "power2.out",
@@ -131,8 +140,6 @@ export function LandingHeroTransition({ hero, presentation }: Readonly<{ hero: R
           y: 0, scale: 1, opacity: 1, duration: 0.32, ease: "power3.out", immediateRender: false,
         }, "reveal");
 
-      let furthestProgress = 0;
-      let interrupted = false;
       let releaseFrame: number | undefined;
       const release = () => {
         if (releaseFrame !== undefined) return;
@@ -145,24 +152,9 @@ export function LandingHeroTransition({ hero, presentation }: Readonly<{ hero: R
         start: () => `top ${headerHeight() - intentDistance()}px`,
         endTrigger: presentationLayer,
         end: () => `top ${headerHeight()}px`,
-        onRefresh: () => { if (!interrupted) film.invalidate(); },
-        onUpdate: ({ progress, direction }) => {
-          if (interrupted || progress <= 0 || progress >= 1) return;
-          if (direction < 0 && furthestProgress >= focusStart && furthestProgress - progress > 0.02) {
-            interrupted = true;
-            film.revert();
-            frame.style.removeProperty("clip-path");
-            delete root.dataset.landingIntroActive;
-            return;
-          }
-          if (progress > furthestProgress) {
-            if (progress >= focusStart) introSeen = true;
-            furthestProgress = progress;
-            film.progress(progress);
-          }
-        },
+        onRefresh: ({ progress }) => film.invalidate().progress(progress),
+        onUpdate: ({ progress }) => film.progress(progress),
         onLeave: release,
-        onLeaveBack: () => { if (furthestProgress >= focusStart) release(); },
       });
 
       return () => {
@@ -178,7 +170,7 @@ export function LandingHeroTransition({ hero, presentation }: Readonly<{ hero: R
     <div className="relative isolate" data-hero-transition ref={sceneRef}>
       <div ref={heroRef}>
         {hero}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-20 h-full min-h-svh overflow-clip">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 inset-bs-0 z-20 h-full overflow-clip">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_43%,transparent_5%,var(--primitive-color-carbon)_62%)] opacity-0" ref={veilRef} />
           <div className="absolute start-0 top-0 size-24 rounded-full border border-accent opacity-0" ref={haloRef} />
           <div className="absolute start-0 top-0 size-24 text-accent opacity-0" ref={burstRef}>
@@ -191,7 +183,7 @@ export function LandingHeroTransition({ hero, presentation }: Readonly<{ hero: R
           </div>
         </div>
       </div>
-      <div className="relative z-30" data-hero-transition-presentation ref={presentationRef}>
+      <div className="relative z-30 [scroll-margin-block-start:var(--landing-header-height)]" data-hero-transition-presentation id={presentationId} ref={presentationRef}>
         <div className="[--portal-center:43svh] [--portal-size:0px]" data-hero-presentation-frame ref={frameRef}>{presentation}</div>
       </div>
     </div>

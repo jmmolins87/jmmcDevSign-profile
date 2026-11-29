@@ -54,7 +54,7 @@ export function LandingHeroMotion({ children }: LandingHeroMotionProps) {
       const parallaxMedia = gsap.matchMedia();
       const hero = root.parentElement;
 
-      media.add({ reduceMotion: "(prefers-reduced-motion: reduce)" }, (context) => {
+      media.add({ motionAllowed: "(prefers-reduced-motion: no-preference)", reduceMotion: "(prefers-reduced-motion: reduce)" }, (context) => {
         const reduceMotion = Boolean(context.conditions?.reduceMotion);
 
         if (reduceMotion) {
@@ -108,12 +108,12 @@ export function LandingHeroMotion({ children }: LandingHeroMotionProps) {
           {
             hasPrecisePointer: "(hover: hover) and (pointer: fine)",
             isDesktop: "(min-width: 64rem)",
-            reduceMotion: "(prefers-reduced-motion: reduce)",
+            motionAllowed: "(prefers-reduced-motion: no-preference)",
           },
           (context) => {
-            const { hasPrecisePointer, isDesktop, reduceMotion } = context.conditions ?? {};
+            const { hasPrecisePointer, isDesktop, motionAllowed } = context.conditions ?? {};
 
-            if (reduceMotion) {
+            if (!motionAllowed) {
               return;
             }
 
