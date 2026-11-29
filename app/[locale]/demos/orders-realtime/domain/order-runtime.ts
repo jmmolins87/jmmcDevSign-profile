@@ -47,16 +47,26 @@ export function createOrdersRuntimeService(
   repository: OrdersRepositorySnapshotAdapter = ordersRepository,
   transport: OrdersRealtimeTransport = createOrdersRealtimeTransport(repository),
 ): OrdersRuntimeService {
-  async function dispatchOrder(): Promise<{ workspace: OrdersWorkspace; order: MockOrder }> {
+  let dispatchQueue = Promise.resolve();
+
+  function dispatchOrder({ sample = false } = {}): Promise<{ workspace: OrdersWorkspace; order: MockOrder }> {
+    const result = dispatchQueue.then(() => createOrder(sample));
+    dispatchQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
+  async function createOrder(sample: boolean): Promise<{ workspace: OrdersWorkspace; order: MockOrder }> {
     const workspace = await repository.getWorkspace();
+    const prefix = sample ? "SIM" : "B";
+    const cart = sample ? { smash: 1, fries: 1, drink: 1 } : workspace.cart;
     let nextCounter = workspace.orderCounter + 1;
-    let orderId = `B-${nextCounter}`;
+    let orderId = `${prefix}-${nextCounter}`;
     while (workspace.orders.some((order) => order.id === orderId)) {
       nextCounter += 1;
-      orderId = `B-${nextCounter}`;
+      orderId = `${prefix}-${nextCounter}`;
     }
 
-    const totals = calculateCartTotals(workspace.cart);
+    const totals = calculateCartTotals(cart);
     const order: MockOrder = {
       id: orderId,
       customer: "Elena R.",
@@ -64,13 +74,13 @@ export function createOrdersRuntimeService(
       serviceType: "takeaway",
       tableLabel: "MESA INTERNA 03",
       status: "new",
-      items: createCartItems(workspace.cart),
+      items: createCartItems(cart),
       ...totals,
       elapsedLabel: "00:00 min",
       lastEvent: "ORDER_IN [✓]",
     };
 
-    await repository.addOrder(order);
+    await repository.addOrder(order, { replaceArchivedSamples: sample });
     await repository.updateWorkspace({
       orderCounter: nextCounter,
       ordersToday: workspace.ordersToday + 1,
@@ -101,9 +111,7 @@ export function createOrdersRuntimeService(
       return repository.updateWorkspace({ cart });
     },
 
-    async dispatchOrder() {
-      return dispatchOrder();
-    },
+    dispatchOrder,
 
     async advanceOrder({ orderId, target }) {
       const workspace = await repository.getWorkspace();

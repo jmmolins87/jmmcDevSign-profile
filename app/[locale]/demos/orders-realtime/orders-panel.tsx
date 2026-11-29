@@ -104,7 +104,7 @@ function OrderCard({ order, onAdvance, onDeliver }: OrderCardProps) {
           : null;
 
   return (
-    <article className={`${styles.orderCard} ${order.id === "B-842" ? styles.orderCardFeatured : ""}`}>
+    <article className={`${styles.orderCard} ${order.id === "B-842" || order.id.startsWith("SIM-") ? styles.orderCardFeatured : ""}`} data-sample-order={order.id.startsWith("SIM-") || undefined}>
       <div className={styles.orderCardHeader}>
         <span className={styles.orderId}>{order.id === "B-842" ? "✦" : ""}#{order.id}</span>
         <span className={styles.orderTimer}>{order.pin ? `PIN: ${order.pin}` : order.elapsedLabel}</span>
@@ -125,51 +125,52 @@ export function OrdersPanel() {
   const text = useOrdersText();
 
   const [workspace, setWorkspace] = useState<OrdersWorkspace>(() => ordersDomainAdapter.getInitialWorkspace());
-  const [mobileView, setMobileView] = useState<MobileOrdersView>("client");
+  const [mobileView, setMobileView] = useState<MobileOrdersView>("kitchen");
   const [feedback, setFeedback] = useState("Canal de tiempo real conectado. Workspace mock preparado.");
   const [persistenceWarning, setPersistenceWarning] = useState<string | null>(null);
   const playbackOrderId = useRef<string | null>(null);
   const playback = useDemoPlayback({
+    continuous: true,
     steps: [
-      { id: "incoming-1", label: text("Pedido entrante · NUEVO"), durationMs: 1000 },
-      { id: "cooking-1", label: text("Preparar · EN PLANCHA"), durationMs: 1200 },
-      { id: "ready-1", label: text("Finalizar · LISTO"), durationMs: 1200 },
-      { id: "delivered-1", label: text("Entregar · ENTREGADO"), durationMs: 1200 },
-      { id: "incoming-2", label: text("Segundo pedido · NUEVO"), durationMs: 1200 },
-      { id: "cooking-2", label: text("Preparar · EN PLANCHA"), durationMs: 1200 },
-      { id: "ready-2", label: text("Finalizar · LISTO"), durationMs: 1200 },
-      { id: "delivered-2", label: text("Entregar · ENTREGADO"), durationMs: 1200 },
+      { id: "incoming", label: text("Pedido entrante · NUEVO"), durationMs: 2600 },
+      { id: "cooking", label: text("Preparar · EN PLANCHA"), durationMs: 2400 },
+      { id: "ready", label: text("Finalizar · LISTO"), durationMs: 2400 },
+      { id: "delivered", label: text("Entregar · ENTREGADO"), durationMs: 2400 },
+      { id: "archive", label: text("Archivar pedido entregado"), durationMs: 2800 },
     ],
     async onReset() {
-      try {
       playbackOrderId.current = null;
       setWorkspace(await ordersRepository.resetWorkspace());
       setPersistenceWarning(null);
       setFeedback("Canal de tiempo real conectado. Workspace mock preparado.");
-    
-      } catch (error: unknown) {
-        throw new Error(text(error instanceof Error ? error.message : "La operación mock no pudo completarse."));
-      }
     },
     async onStep(step) {
-      try {
-      if (step.startsWith("incoming")) {
-        const result = await ordersRuntimeService.dispatchOrder();
+      const current = await ordersRepository.getWorkspace();
+      if (current.streamPaused || current.connectionState !== "connected") return;
+      if (step === "incoming") {
+        const unfinished = current.orders.find((entry) => entry.id.startsWith("SIM-") && entry.status !== "archived");
+        if (unfinished) {
+          playbackOrderId.current = unfinished.id;
+          return;
+        }
+        const result = await ordersRuntimeService.dispatchOrder({ sample: true });
         playbackOrderId.current = result.order.id;
         setWorkspace(result.workspace);
         setFeedback(`Pedido ${result.order.id} emitido: evento recibido en NUEVO.`);
-      } else {
-        const orderId = playbackOrderId.current;
-        if (!orderId) throw new Error("No hay un pedido activo para reproducir.");
-        const next = step.startsWith("delivered")
-          ? await ordersRuntimeService.deliverOrder({ orderId })
-          : await ordersRuntimeService.advanceOrder({ orderId, target: step.startsWith("cooking") ? "cooking" : "ready" });
-        setWorkspace(next);
-        setFeedback(`${orderId}: ${step.startsWith("delivered") ? "ENTREGADO" : step.startsWith("cooking") ? "EN PLANCHA" : "LISTO"}.`);
+        return;
       }
-    
-      } catch (error: unknown) {
-        throw new Error(text(error instanceof Error ? error.message : "La operación mock no pudo completarse."));
+      const order = current.orders.find((entry) => entry.id === playbackOrderId.current);
+      if (!order) return;
+      const next = (step === "delivered" && order.status === "ready") || (step === "archive" && order.status === "delivered")
+        ? await ordersRuntimeService.deliverOrder({ orderId: order.id })
+        : step === "cooking" || step === "ready"
+          ? await ordersRuntimeService.advanceOrder({ orderId: order.id, target: step })
+          : current;
+      setWorkspace(next);
+      const updated = next.orders.find((entry) => entry.id === order.id);
+      if (updated && updated.status !== order.status) {
+        const labels = { new: "NUEVO", cooking: "EN PLANCHA", ready: "LISTO", delivered: "ENTREGADO", archived: "ARCHIVADO" };
+        setFeedback(`${order.id}: ${labels[updated.status]}.`);
       }
     },
   });
@@ -253,10 +254,12 @@ export function OrdersPanel() {
   }
 
   function handleConnection(state: OrderConnectionState): void {
+    if (state !== "connected") void playback.pause();
     void applyWorkspace(() => ordersRuntimeService.setConnectionState({ state }), `Conexión mock: ${state.toUpperCase()}.`);
   }
 
   function handleScenario(scenario: OrderScenario): void {
+    void playback.pause();
     void applyWorkspace(() => ordersRuntimeService.triggerScenario({ scenario }), `Escenario activo: ${scenario}.`);
   }
 
@@ -282,6 +285,7 @@ export function OrdersPanel() {
   return (
     <main aria-labelledby="orders-realtime-title" className={styles.ordersPage}>
       <DemoPlaybackControls guide="orders" playback={playback} />
+      <div aria-live="polite" className={styles.feedback} role="status">{text(feedback)}</div>
       <section className={styles.technicalStrip}>
         <div className={styles.stripTop}>
           <div className={styles.stripIdentity}>
@@ -363,7 +367,6 @@ export function OrdersPanel() {
 
       <section aria-labelledby="orders-events-title" className={styles.eventsPanel}>
         <div className={styles.eventsHeader}><h2 id="orders-events-title">{text("✦ { EVENTOS }")}{" "}<span>{text("// PROTOCOLO WEBSOCKET EN VIVO")}</span></h2><span className={styles.bufferBadge}>BUFFER: {workspace.events.length} / 40 EVENTS</span><div className={styles.eventsActions}><button onClick={handlePause} type="button">{text(workspace.streamPaused ? "REANUDAR STREAM [ ▶ ]" : "PAUSAR STREAM [ || ]")}</button><button onClick={handleClear} type="button">{text("LIMPIAR BUFFER")}</button><button onClick={handleFilter} type="button">{text("FILTRAR POR ID")}</button><span>WSS://204.79.197.200:8443</span></div></div>
-        <div aria-live="polite" className={styles.feedback} role="status">{text(feedback)}</div>
         {persistenceWarning ? <div aria-live="polite" className={styles.persistenceWarning} role="status">{text("Aviso de persistencia:")}{" "}{text(persistenceWarning)}</div> : null}
         <div className={styles.eventStream}>{visibleEvents.length > 0 ? visibleEvents.map((event) => <div className={`${styles.eventRow} ${eventClassName(event.type)}`} key={event.id}><span>[{event.at}] [WSS:{event.type}] {text(event.message)}</span><span>-- {event.latency}</span></div>) : <p className={styles.emptyStream}>{text("BUFFER VACÍO // NO HAY FRAMES QUE MOSTRAR")}</p>}</div>
         <div className={styles.protocolFooter}><span>FRAMEWORK: NATIVE RFC-6455 BINARY FRAMING // JMMC DUPLEX ARCHITECTURE</span><span>UPSTREAM: 1.2 KB/s　 DOWNSTREAM: 4.8 KB/s　 <b>ZERO DROPPED FRAMES</b></span></div>

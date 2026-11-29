@@ -15,11 +15,12 @@ export interface QualificationRepository {
 export interface QualificationRepositorySnapshotAdapter extends QualificationRepository {
   addLead(lead: QualificationLead): Promise<QualificationLead>;
   getSnapshot(): Promise<QualificationWorkspace>;
-  updateWorkspace(input: Partial<Pick<QualificationWorkspace, "selectedLeadId" | "simulationState" | "search" | "tierFilter">>): Promise<QualificationWorkspace>;
+  updateWorkspace(input: Partial<Omit<QualificationWorkspace, "version">>): Promise<QualificationWorkspace>;
   consumePersistenceWarning(): string | null;
 }
 
 export interface QualificationRuntimeService {
+  advanceSampleLead(step: string): Promise<{ workspace: QualificationWorkspace; lead?: QualificationLead }>;
   selectLead(input: { leadId: string }): Promise<QualificationWorkspace>;
   setSimulationState(input: { state: QualificationSimulationState }): Promise<QualificationWorkspace>;
   approveAction(input: { leadId: string }): Promise<{ lead: QualificationLead; event: QualificationAuditEvent }>;

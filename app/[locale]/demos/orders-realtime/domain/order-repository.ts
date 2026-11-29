@@ -124,13 +124,19 @@ export function createOrdersRepository(options: OrdersRepositoryOptions = {}): O
       return cloneWorkspace(workspace);
     },
 
-    async addOrder(order) {
+    async addOrder(order, options) {
       hydrate();
       const existingOrder = workspace.orders.find((candidate) => candidate.id === order.id);
       if (existingOrder) return cloneOrder(existingOrder);
 
       const nextOrder = cloneOrder(order);
-      workspace.orders.push(nextOrder);
+      if (options?.replaceArchivedSamples) {
+        workspace.orders = [nextOrder, ...workspace.orders.filter((entry) => (
+          !entry.id.startsWith("SIM-") || entry.status !== "archived"
+        ))];
+      } else {
+        workspace.orders.push(nextOrder);
+      }
       persist();
       return cloneOrder(nextOrder);
     },

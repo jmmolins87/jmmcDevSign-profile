@@ -12,6 +12,20 @@ function createRuntime() {
 }
 
 describe("orders realtime runtime", () => {
+  it("keeps both orders when manual and automatic dispatch overlap", async () => {
+    const { repository, runtime } = createRuntime();
+    const before = await repository.getWorkspace();
+    const [manual, sample] = await Promise.all([
+      runtime.dispatchOrder(),
+      runtime.dispatchOrder({ sample: true }),
+    ]);
+
+    const after = await repository.getWorkspace();
+    expect(after.orders.map((order) => order.id)).toEqual(expect.arrayContaining([manual.order.id, sample.order.id]));
+    expect(after.ordersToday).toBe(before.ordersToday + 2);
+    expect(after.cart).toEqual(before.cart);
+  });
+
   it("updates cart quantities and dispatches a unique order with reconciled totals", async () => {
     const { runtime } = createRuntime();
 

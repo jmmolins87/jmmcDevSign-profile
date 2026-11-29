@@ -102,32 +102,14 @@ function MessageCard({ message }: { message: AgentRuntimeSnapshot["messages"][nu
   return (
     <article className={cn("grid gap-space-sm", isAgent ? "border border-border p-space-md" : "justify-items-end")}>
       <div className="flex flex-wrap items-center gap-space-sm font-mono text-mono-code uppercase tracking-[0.08em] text-on-surface-variant">
-        <span className={isAgent ? "text-accent" : "text-primary"}>
-          {isAgent ? "✦ { ARCHITECT-CORE }" : t("[ INGENIERO / OPERADOR ]")}
-        </span>
-        <span aria-hidden="true">&#123; 09:00:12 UTC &#125;</span>
-        {message.latency ? <span>[ INFERENCE_OK · {message.latency} ]</span> : null}
+        <span className={isAgent ? "text-accent" : "text-primary"}>{isAgent ? t("Agente") : t("Tú")}</span>
+        {message.latency ? <span>{message.latency}</span> : null}
       </div>
       <div className={cn("max-w-3xl text-body-md leading-relaxed", isAgent ? "text-primary" : "bg-surface-container px-space-md py-space-lg text-on-surface") }>
-        {isAgent ? (
-          <>
-            <div className="mb-space-md flex flex-wrap items-center justify-between gap-space-sm border border-border bg-surface-low px-space-md py-space-sm font-mono text-mono-code uppercase text-on-surface-variant">
-              <span>{t("{ RAZONAMIENTO // 3 PASOS COMPUTADOS }")}</span>
-              <span>{t("[ EXPANDIR / COLAPSAR ]")}</span>
-            </div>
-            <p>{t(message.content)}</p>
-          </>
-        ) : (
-          <p>{message.content}</p>
-        )}
+        <p>{isAgent ? t(message.content) : message.content}</p>
       </div>
       {isAgent ? (
-        <div className="grid gap-space-sm sm:grid-cols-2">
-          <div className="border border-border bg-surface-low px-space-md py-space-sm font-mono text-mono-code text-on-surface-variant">{t(" REDUCCIÓN LATENCIA P99: ")}<strong className="text-accent">-48.2% (~1.4ms)</strong>
-          </div>
-          <div className="border border-border bg-surface-low px-space-md py-space-sm font-mono text-mono-code text-on-surface-variant">{t(" CONSUMO: ")}<strong className="text-primary">{message.tokenUsage ?? 0} TOKENS</strong>
-          </div>
-        </div>
+        <p className="font-mono text-mono-code text-on-surface-variant">{message.tokenUsage ?? 0} tokens</p>
       ) : null}
     </article>
   );
@@ -212,13 +194,26 @@ export function AgentBuilderPanel() {
   function focusFirstError(errors: AgentValidationErrors): void {
     const firstField = Object.keys(errors)[0];
     if (!firstField || typeof document === "undefined") return;
-    document.getElementById(`agent-${firstField}`)?.focus();
+    openStep("config", `agent-${firstField}`);
   }
 
   function persistAgentPatch<Key extends keyof AgentConfig>(key: Key, value: AgentConfig[Key]): void {
-    const patch: Partial<AgentConfig> = { [key]: value };
+    saveAgentPatch({ [key]: value });
+  }
+
+  function openStep(view: MobileView, id: string) {
+    setMobileView(view);
+    window.requestAnimationFrame(() => {
+      const field = document.getElementById(id);
+      const details = field?.closest("details");
+      if (details) details.open = true;
+      field?.focus();
+    });
+  }
+
+  function saveAgentPatch(patch: Partial<AgentConfig>): void {
     setAgent((current) => ({ ...current, ...patch }));
-    setValidationErrors((current) => ({ ...current, [key]: undefined }));
+    setValidationErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !(key in patch))));
     setSyncStatus("pending");
 
     void agentBuilderRepository.update(agent.id, patch).then((updatedAgent) => {
@@ -338,12 +333,26 @@ export function AgentBuilderPanel() {
 
   return (
     <div className="grid overflow-hidden border border-border bg-surface text-on-surface">
-      <DemoPlaybackControls guide="agent" playback={{ ...playback, error: playback.error ? t(playback.error) : null }} />
-      <div className="grid gap-space-md border-b border-border bg-surface-lowest px-margin py-space-md sm:px-margin-tablet lg:grid-cols-[1fr_auto] lg:items-center lg:px-space-lg">
+      <nav aria-label={t("Pasos para crear un agente")} className="grid gap-space-md border-b border-border bg-surface-lowest p-margin sm:p-margin-tablet">
+        <p className="max-w-prose text-body-md text-on-surface-variant">{t("Elige una plantilla, ajusta sus instrucciones y hazle una pregunta. La respuesta se simula en esta demo.")}</p>
+        <ol className="grid grid-cols-3 gap-space-xs">
+          {([
+            ["Qué hace", "config", "agent-purpose-title"],
+            ["Qué información usa", "config", "agent-sources-title"],
+            ["Probarlo", "runtime", "agent-prompt-input"],
+          ] as const).map(([label, view, id], index) => (
+            <li key={id}>
+              <Button className="h-full w-full justify-start text-start" size="sm" onClick={() => openStep(view, id)} variant={view === "runtime" ? "accent" : "secondary"}>
+                {index + 1}. {t(label)}
+              </Button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div className="grid gap-space-md border-b border-border bg-surface-lowest px-margin py-space-md sm:px-margin-tablet lg:px-space-lg">
         <div className="grid gap-space-sm">
           <div className="flex flex-wrap items-center gap-space-sm font-mono text-mono-code uppercase tracking-[0.08em] text-on-surface-variant">
             <Link className="text-accent hover:text-primary" href={`/${locale}/`}>{t("← VOLVER AL PORTFOLIO")}</Link>
-            <span aria-hidden="true">&#123; 05 / 09 // DEMO_AGENT_BUILDER &#125;</span>
           </div>
           <div className="flex flex-wrap items-center gap-space-sm">
             <Button onClick={() => void handleResetConversation()} size="sm" variant="secondary">{t("[ REINICIAR CONVERSACIÓN ]")}</Button>
@@ -351,30 +360,7 @@ export function AgentBuilderPanel() {
           </div>
           <p aria-live="polite" className="max-w-3xl text-body-sm text-on-surface-variant" role="status">{t(feedback)}</p>
         </div>
-        <div className="justify-self-start border border-border px-space-md py-space-sm font-mono text-mono-code uppercase text-on-surface-variant lg:justify-self-end">
-          <span className="me-space-sm text-accent">■</span>{t("{ ESTADO: NÚCLEO DETERMINISTA ACTIVO } ")}</div>
       </div>
-
-      <section aria-labelledby="agent-state-matrix-title" className="grid gap-space-md border-b border-border bg-surface-container-low px-margin py-space-sm sm:px-margin-tablet lg:grid-cols-[1fr_auto] lg:items-center lg:px-space-lg">
-        <div className="font-mono text-mono-code uppercase tracking-[0.08em] text-on-surface-variant">
-          <span className="me-space-sm text-accent">✦</span>
-          <span id="agent-state-matrix-title">{t("MATRIZ DE ESTADOS EN VIVO:")}</span>
-        </div>
-        <div className="flex flex-wrap gap-space-xs" role="group" aria-label={t("Seleccionar estado operativo del agente")}>
-          {STATE_OPTIONS.map((option) => (
-            <Button
-              aria-pressed={currentState === option.id}
-              className={currentState === option.id ? "border-accent bg-surface-high text-primary" : ""}
-              key={option.id}
-              onClick={() => void handleStateChange(option.id)}
-              size="sm"
-              variant="secondary"
-            >
-              [ {t(option.label)} ]
-            </Button>
-          ))}
-        </div>
-      </section>
 
       <div className="grid grid-cols-2 border-b border-border bg-surface lg:hidden" role="tablist" aria-label={t("Paneles del Agent Builder")}>
         {(["config", "runtime"] as const).map((view) => (
@@ -399,44 +385,15 @@ export function AgentBuilderPanel() {
           <header className="grid gap-space-md border-b border-border bg-surface-lowest p-margin sm:p-margin-tablet lg:p-space-lg">
             <div className="flex flex-wrap items-end justify-between gap-space-md">
               <div>
-                <p className="font-mono text-mono-code uppercase tracking-[0.08em] text-accent">{"// KERNEL ARCHITECTURE"}</p>
                 <h1 className="font-headline text-headline-lg uppercase leading-none tracking-[-0.02em] text-primary" id="agent-config-title">{t("Configuración del agente")}</h1>
               </div>
               <Badge>{agent.revision}</Badge>
             </div>
           </header>
 
-          <div className="grid gap-space-xl p-margin sm:p-margin-tablet lg:p-space-lg">
-            <section className="grid gap-space-md" aria-labelledby="agent-basics-title">
-              <SectionHeading eyebrow={t("01 // PARÁMETROS BÁSICOS")} title={t("[ REQUERIDO ]")} id="agent-basics-title" />
-              <InputField
-                id="agent-slug"
-                label={t("Identificador de agente (slug)")}
-                onChange={(event) => persistAgentPatch("slug", event.target.value)}
-                value={agent.slug}
-                error={validationErrors.slug ? t(validationErrors.slug) : undefined}
-                required
-              />
-              <div className="grid gap-space-md sm:grid-cols-2">
-                <SelectField
-                  id="agent-temperature"
-                  label={t("Temperatura determinista")}
-                  onChange={(event) => persistAgentPatch("temperature", event.target.value as AgentConfig["temperature"])}
-                  options={temperatureOptions.map((option) => ({ ...option, label: t(option.label) }))}
-                  value={agent.temperature}
-                  error={validationErrors.temperature ? t(validationErrors.temperature) : undefined}
-                  required
-                />
-                <SelectField
-                  id="agent-context-window"
-                  label={t("Ventana contextual")}
-                  onChange={(event) => persistAgentPatch("contextWindow", event.target.value)}
-                  options={contextWindowOptions.map((option) => ({ ...option, label: t(option.label) }))}
-                  value={agent.contextWindow}
-                  error={validationErrors.contextWindow ? t(validationErrors.contextWindow) : undefined}
-                  required
-                />
-              </div>
+          <div className="grid gap-space-lg p-margin sm:p-margin-tablet lg:p-space-lg">
+            <section className="grid gap-space-md" aria-labelledby="agent-purpose-title">
+              <h2 className="scroll-mt-24 font-headline text-headline-md text-primary" id="agent-purpose-title" tabIndex={-1}>{t("Qué hace")}</h2>
               <InputField
                 id="agent-name"
                 label={t("Nombre visible del agente")}
@@ -445,49 +402,59 @@ export function AgentBuilderPanel() {
                 error={validationErrors.name ? t(validationErrors.name) : undefined}
                 required
               />
-              <div className="grid gap-space-md sm:grid-cols-2">
-                <SelectField
-                  id="agent-model"
-                  label={t("Modelo")}
-                  onChange={(event) => persistAgentPatch("model", event.target.value)}
-                  options={modelOptions.map((option) => ({ ...option, label: t(option.label) }))}
-                  value={agent.model}
-                  error={validationErrors.model ? t(validationErrors.model) : undefined}
-                  required
-                />
-                <InputField
-                  id="agent-revision"
-                  label={t("Revisión")}
-                  onChange={(event) => persistAgentPatch("revision", event.target.value)}
-                  value={agent.revision}
-                  required
-                />
-              </div>
+              <fieldset className="grid gap-space-sm">
+                <legend className="mb-space-sm text-body-sm font-semibold">{t("Plantillas de instrucciones")}</legend>
+                <div className="grid gap-space-sm sm:grid-cols-3">
+                  {AGENT_PERSONALITY_PRESETS.map((preset) => (
+                    <button
+                      aria-pressed={agent.personality === preset.personality}
+                      className={cn(
+                        "min-h-12 border p-space-sm text-start text-body-sm font-semibold transition-colors",
+                        agent.personality === preset.personality ? "border-accent bg-surface-high text-primary" : "border-border bg-surface text-on-surface-variant hover:border-primary hover:text-primary",
+                      )}
+                      key={preset.id}
+                      onClick={() => {
+                        saveAgentPatch({ personality: preset.personality, systemPrompt: preset.systemPrompt });
+                      }}
+                      type="button"
+                    >
+                      {t(preset.label)}
+                    </button>
+                  ))}
+                </div>
+                {validationErrors.personality ? <p className="text-body-sm text-error" role="alert">{t(validationErrors.personality)}</p> : null}
+              </fieldset>
+
+              <TextareaField
+                id="agent-system-prompt"
+                label={t("Instrucción del sistema")}
+                onChange={(event) => persistAgentPatch("systemPrompt", event.target.value)}
+                value={agent.systemPrompt}
+                error={validationErrors.systemPrompt ? t(validationErrors.systemPrompt) : undefined}
+                required
+                rows={4}
+                className="leading-relaxed"
+              />
             </section>
 
-            <section className="grid gap-space-md" aria-labelledby="agent-personality-title">
-              <SectionHeading eyebrow={t("02 // TONO Y PERSONALIDAD")} title={t("[ MODALIDAD ]")} id="agent-personality-title" />
-              <div className="grid gap-space-sm sm:grid-cols-3">
-                {AGENT_PERSONALITY_PRESETS.map((preset, index) => (
-                  <button
-                    aria-pressed={agent.personality === preset.personality}
-                    className={cn(
-                      "min-h-24 border p-space-sm text-start font-headline text-label-caps uppercase tracking-[0.08em] transition-colors",
-                      agent.personality === preset.personality ? "border-accent bg-surface-high text-primary" : "border-border bg-surface text-on-surface-variant hover:border-primary hover:text-primary",
-                    )}
-                    key={preset.id}
-                    onClick={() => {
-                      persistAgentPatch("personality", preset.personality);
-                      persistAgentPatch("systemPrompt", preset.systemPrompt);
-                    }}
-                    type="button"
-                  >
-                    <span className="mb-space-sm block font-mono text-[0.625rem] text-accent">{agent.personality === preset.personality ? t("[ SELECCIONADO ]") : `[ PRESET 0${index + 1} ]`}</span>
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-              {validationErrors.personality ? <p className="text-body-sm text-error" role="alert">{t(validationErrors.personality)}</p> : null}
+            <section className="grid gap-space-md" aria-labelledby="agent-sources-title">
+              <h2 className="scroll-mt-24 font-headline text-headline-md text-primary" id="agent-sources-title" tabIndex={-1}>{t("Qué información usa")}</h2>
+              <p className="text-body-sm text-on-surface-variant">{t("Añade referencias de ejemplo y elige qué herramientas tiene disponibles.")}</p>
+              {agent.sources.length > 0 ? (
+                <ul className="flex flex-wrap gap-space-sm" aria-label={t("Fuentes de conocimiento mock")}>
+                  {agent.sources.map((source) => (
+                    <li className="inline-flex max-w-full items-center gap-space-sm border border-border bg-surface-high px-space-sm py-space-sm font-mono text-mono-code text-primary" key={source.id}>
+                      <span aria-hidden="true" className="text-accent">✦</span>
+                      <span className="truncate" title={source.reference}>{source.label}</span>
+                      <span className="text-[0.625rem] text-on-surface-variant">[{source.type}]</span>
+                      <button aria-label={t(`Eliminar fuente ${source.label}`)} className="min-h-6 min-w-6 text-on-surface-variant hover:text-accent" onClick={() => handleRemoveSource(source.id)} type="button">×</button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="border border-dashed border-border p-space-md text-body-sm text-on-surface-variant" role="status">{t("No hay fuentes mock registradas.")}</p>
+              )}
+              <Button onClick={() => setIsSourceModalOpen(true)} size="sm" variant="secondary">{t("+ AÑADIR FUENTE / DOCUMENTO [ FILE / URL ]")}</Button>
             </section>
 
             <section className="grid gap-space-md" aria-labelledby="agent-connectors-title">
@@ -516,38 +483,57 @@ export function AgentBuilderPanel() {
               {validationErrors.connectors ? <p className="text-body-sm text-error" role="alert">{t(validationErrors.connectors)}</p> : null}
             </section>
 
-            <section className="grid gap-space-md" aria-labelledby="agent-sources-title">
-              <SectionHeading eyebrow={t("04 // FUENTES DE CONOCIMIENTO")} title={`[ ${agent.sources.length} CORPUS ]`} id="agent-sources-title" />
-              {agent.sources.length > 0 ? (
-                <ul className="flex flex-wrap gap-space-sm" aria-label={t("Fuentes de conocimiento mock")}>
-                  {agent.sources.map((source) => (
-                    <li className="inline-flex max-w-full items-center gap-space-sm border border-border bg-surface-high px-space-sm py-space-sm font-mono text-mono-code text-primary" key={source.id}>
-                      <span aria-hidden="true" className="text-accent">✦</span>
-                      <span className="truncate" title={source.reference}>{source.label}</span>
-                      <span className="text-[0.625rem] text-on-surface-variant">[{source.type}]</span>
-                      <button aria-label={t(`Eliminar fuente ${source.label}`)} className="min-h-6 min-w-6 text-on-surface-variant hover:text-accent" onClick={() => handleRemoveSource(source.id)} type="button">×</button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="border border-dashed border-border p-space-md text-body-sm text-on-surface-variant" role="status">{t("No hay fuentes mock registradas.")}</p>
-              )}
-              <Button onClick={() => setIsSourceModalOpen(true)} size="sm" variant="secondary">{t("+ AÑADIR FUENTE / DOCUMENTO [ FILE / URL ]")}</Button>
-            </section>
-
-            <section className="grid gap-space-md" aria-labelledby="agent-prompt-title">
-              <SectionHeading eyebrow="05 // SYSTEM PROMPT" title="PARSER: RAW_UTF8" id="agent-prompt-title" />
-              <TextareaField
-                id="agent-system-prompt"
-                label={t("Instrucción del sistema")}
-                onChange={(event) => persistAgentPatch("systemPrompt", event.target.value)}
-                value={agent.systemPrompt}
-                error={validationErrors.systemPrompt ? t(validationErrors.systemPrompt) : undefined}
-                required
-                rows={7}
-                className="min-h-48 font-mono text-mono-code leading-relaxed"
-              />
-            </section>
+            <details className="border-y border-border py-space-md">
+              <summary className="cursor-pointer font-semibold text-primary">{t("Ajustes avanzados")}</summary>
+              <div className="grid gap-space-md pt-space-md">
+                <InputField
+                  id="agent-slug"
+                  label={t("Identificador de agente (slug)")}
+                  onChange={(event) => persistAgentPatch("slug", event.target.value)}
+                  value={agent.slug}
+                  error={validationErrors.slug ? t(validationErrors.slug) : undefined}
+                  required
+                />
+                <div className="grid gap-space-md sm:grid-cols-2">
+                  <SelectField
+                    id="agent-temperature"
+                    label={t("Temperatura determinista")}
+                    onChange={(event) => persistAgentPatch("temperature", event.target.value as AgentConfig["temperature"])}
+                    options={temperatureOptions.map((option) => ({ ...option, label: t(option.label) }))}
+                    value={agent.temperature}
+                    error={validationErrors.temperature ? t(validationErrors.temperature) : undefined}
+                    required
+                  />
+                  <SelectField
+                    id="agent-context-window"
+                    label={t("Ventana contextual")}
+                    onChange={(event) => persistAgentPatch("contextWindow", event.target.value)}
+                    options={contextWindowOptions.map((option) => ({ ...option, label: t(option.label) }))}
+                    value={agent.contextWindow}
+                    error={validationErrors.contextWindow ? t(validationErrors.contextWindow) : undefined}
+                    required
+                  />
+                </div>
+                <div className="grid gap-space-md sm:grid-cols-2">
+                  <SelectField
+                    id="agent-model"
+                    label={t("Modelo")}
+                    onChange={(event) => persistAgentPatch("model", event.target.value)}
+                    options={modelOptions.map((option) => ({ ...option, label: t(option.label) }))}
+                    value={agent.model}
+                    error={validationErrors.model ? t(validationErrors.model) : undefined}
+                    required
+                  />
+                  <InputField
+                    id="agent-revision"
+                    label={t("Revisión")}
+                    onChange={(event) => persistAgentPatch("revision", event.target.value)}
+                    value={agent.revision}
+                    required
+                  />
+                </div>
+              </div>
+            </details>
           </div>
 
           <footer className="mt-auto grid gap-space-md border-t border-border bg-surface-lowest p-margin sm:flex sm:items-center sm:justify-between sm:p-margin-tablet lg:p-space-md">
@@ -575,13 +561,8 @@ export function AgentBuilderPanel() {
             </div>
           </header>
 
-          <div className="grid min-h-[38rem] flex-1 gap-space-xl p-margin sm:p-margin-tablet lg:p-space-lg">
-            <div aria-live="polite" className="grid content-start gap-space-xl" role="log" aria-label={t("Traza de conversación del agente")}>
-              {runtime.messages.length > 0 ? runtime.messages.map((message) => <MessageCard key={message.id} message={message} />) : <p className="border border-dashed border-border p-space-lg text-body-md text-on-surface-variant" role="status">{t("Buffer vacío. Envía un prompt para iniciar una traza mock.")}</p>}
-              {runtime.state === "error" ? <p className="border border-error bg-error-container/20 p-space-md text-body-sm text-error" role="alert">{t("La inferencia se detuvo en modo controlado. Revisa la instrucción y vuelve a intentarlo.")}</p> : null}
-            </div>
-
-            <div className="mt-auto grid gap-space-md border-t border-border pt-space-lg">
+          <div className="grid content-start gap-space-lg p-margin sm:p-margin-tablet lg:p-space-lg">
+            <div className="grid gap-space-md border-b border-border pb-space-lg">
               <div className="flex flex-wrap items-center gap-space-sm font-mono text-mono-code uppercase text-accent">
                 <span>{t("PROMPTS RÁPIDOS:")}</span>
                 {AGENT_QUICK_PROMPT_FIXTURES.map((quickPrompt) => (
@@ -603,14 +584,39 @@ export function AgentBuilderPanel() {
                   {isPromptRunning ? "[ … ]" : "[ ↵ ]"}
                 </Button>
               </form>
-              <div className="flex flex-wrap justify-between gap-space-sm font-mono text-[0.6875rem] uppercase text-on-surface-variant">
-                <span>{t("ENTER: TRANSMITIR TELEMETRÍA // ESC: LIMPIAR BUFFER")}</span>
-                <span>COMPLIANCE: AIR-GAPPED EVALUATION MODE</span>
-              </div>
             </div>
+            <div aria-live="polite" className="grid content-start gap-space-xl" role="log" aria-label={t("Traza de conversación del agente")}>
+              {runtime.messages.length > 0 ? runtime.messages.map((message) => <MessageCard key={message.id} message={message} />) : <p className="border border-dashed border-border p-space-lg text-body-md text-on-surface-variant" role="status">{t("Buffer vacío. Envía un prompt para iniciar una traza mock.")}</p>}
+              {runtime.state === "error" ? <p className="border border-error bg-error-container/20 p-space-md text-body-sm text-error" role="alert">{t("La inferencia se detuvo en modo controlado. Revisa la instrucción y vuelve a intentarlo.")}</p> : null}
+            </div>
+
+
           </div>
         </section>
       </div>
+
+      <section aria-labelledby="agent-state-matrix-title" className="grid gap-space-md border-b border-border bg-surface-container-low px-margin py-space-sm sm:px-margin-tablet lg:grid-cols-[1fr_auto] lg:items-center lg:px-space-lg">
+        <div className="font-mono text-mono-code uppercase tracking-[0.08em] text-on-surface-variant">
+          <span className="me-space-sm text-accent">✦</span>
+          <span id="agent-state-matrix-title">{t("MATRIZ DE ESTADOS EN VIVO:")}</span>
+        </div>
+        <div className="flex flex-wrap gap-space-xs" role="group" aria-label={t("Seleccionar estado operativo del agente")}>
+          {STATE_OPTIONS.map((option) => (
+            <Button
+              aria-pressed={currentState === option.id}
+              className={currentState === option.id ? "border-accent bg-surface-high text-primary" : ""}
+              key={option.id}
+              onClick={() => void handleStateChange(option.id)}
+              size="sm"
+              variant="secondary"
+            >
+              [ {t(option.label)} ]
+            </Button>
+          ))}
+        </div>
+      </section>
+
+      <DemoPlaybackControls guide="agent" playback={{ ...playback, error: playback.error ? t(playback.error) : null }} />
 
       <footer className="flex flex-col gap-space-md border-t border-border bg-surface px-margin py-space-lg font-mono text-mono-code uppercase text-on-surface-variant sm:flex-row sm:items-center sm:justify-between sm:px-margin-tablet lg:px-space-lg">
         <span className="text-accent">✦ JUANMA JMMC // BRUTALIST ARCHITECTURAL RUNTIME</span>

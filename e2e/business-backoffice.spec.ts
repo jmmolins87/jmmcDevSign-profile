@@ -1,5 +1,30 @@
 import { expect, test } from "@playwright/test";
 
+test("market chart recovers after the provider fails to load", async ({ page }) => {
+  const widgetScript = "**/embed-widget-symbol-overview.js";
+  await page.route(widgetScript, (route) => route.abort());
+  await page.goto("/es/demos/business-backoffice");
+
+  const market = page.getByRole("region", { name: "Cotizaciones de grandes empresas" });
+  await expect(market).toContainText("Los datos pueden llegar con retraso.");
+  await expect(market.getByRole("link", { name: /Datos de mercado de TradingView/ })).toHaveAttribute("href", /^https:\/\/www\.tradingview\.com\//);
+  await expect(market).toContainText("La gráfica de mercado no está disponible temporalmente.");
+
+  await page.unroute(widgetScript);
+  await page.route(widgetScript, (route) => route.fulfill({
+    contentType: "text/javascript",
+    body: `
+      const config = JSON.parse(document.currentScript.textContent);
+      const frame = document.createElement("iframe");
+      frame.srcdoc = config.symbols.map(([name]) => name).join(", ");
+      document.currentScript.previousElementSibling.appendChild(frame);
+    `,
+  }));
+  await market.getByRole("button", { name: "Reintentar" }).click();
+  await expect(market.frameLocator("iframe").locator("body")).toContainText("NVIDIA, Apple, Microsoft");
+  await expect(market.getByRole("button", { name: "Reintentar" })).toHaveCount(0);
+});
+
 const backofficeRoute = "/es/demos/business-backoffice";
 const storageKey = "jmmcdevsign:business-backoffice:v1";
 

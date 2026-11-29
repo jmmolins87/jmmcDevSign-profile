@@ -15,6 +15,9 @@ const copy = {
     progress: "Progreso de reproducción", next: "Siguiente", running: "En curso", completed: "Recorrido completado",
     stepCount: (step: number, total: number) => `Paso ${step} de ${total}`,
     failed: "La reproducción se ha detenido. Reinicia para recuperar el escenario.",
+    continuous: "Simulación en directo",
+    liveOrders: "Sigue el pedido resaltado por la cocina. Pausa para tomar el control o envía un pedido desde la vista Cliente.",
+    liveLeads: "Observa cómo llega un contacto, se evalúa y pasa a Completados. Pausa para revisar un expediente a tu ritmo.",
     guides: {
       agent: "Conecta las fuentes del agente, prueba una conversación y revisa su respuesta.",
       workflow: "Sigue un lead de prueba desde su entrada hasta la notificación final.",
@@ -29,6 +32,9 @@ const copy = {
     progress: "Playback progress", next: "Next", running: "In progress", completed: "Walkthrough completed",
     stepCount: (step: number, total: number) => `Step ${step} of ${total}`,
     failed: "Playback stopped. Reset to recover the scenario.",
+    continuous: "Live simulation",
+    liveOrders: "Follow the highlighted order through the kitchen. Pause to take control or send an order from the Customer view.",
+    liveLeads: "Watch a contact arrive, get evaluated and move to Completed. Pause to review a lead at your own pace.",
     guides: {
       agent: "Connect the agent’s sources, try a conversation and review its response.",
       workflow: "Follow a sample lead from intake to the final notification.",
@@ -63,10 +69,13 @@ export function DemoPlaybackControls({ playback, guide }: DemoPlaybackControlsPr
       <div className="flex flex-wrap items-center justify-between gap-space-md">
         {guide ? <div className="grid gap-space-2xs">
           <div className="flex flex-wrap items-center gap-x-space-md gap-y-space-xs">
-            <p className="font-headline text-label-caps uppercase text-primary">{text.heading}</p>
+            <p className="font-headline text-label-caps uppercase text-primary">{playback.continuous ? text.continuous : text.heading}</p>
             <DemoGuideButton />
           </div>
-          <p className="text-body-sm text-on-surface-variant">{text.guides[guide]}</p>
+          <p className="text-body-sm text-on-surface-variant">
+            {playback.continuous && guide === "orders" ? text.liveOrders
+              : playback.continuous && guide === "qualification" ? text.liveLeads : text.guides[guide]}
+          </p>
         </div> : null}
         <div className="flex flex-wrap items-center gap-space-xs">
           <Button disabled={running || completed || Boolean(error)} onClick={() => void playback.advance()} variant="accent">{text.advance}</Button>

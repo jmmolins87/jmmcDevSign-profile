@@ -138,6 +138,15 @@
 .kdsColumn > div { display: grid; gap: .45rem; padding: .45rem; }
 .orderCard { background: var(--sys-color-surface-container); border: 1px solid var(--orders-line); min-width: 0; padding: .45rem; }
 .orderCardFeatured { border: 2px solid var(--orders-accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .orderCard[data-sample-order] { animation: sample-arrival 380ms ease-out both; }
+}
+
+@keyframes sample-arrival {
+  from { opacity: .45; transform: translateY(-.35rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .orderCardHeader { align-items: center; border-bottom: 1px solid var(--orders-line); display: flex; justify-content: space-between; padding-bottom: .3rem; }
 .orderId { color: var(--orders-ink); font: 1.15rem var(--sys-font-headline); }
 .orderTimer { color: var(--orders-accent); font-size: .57rem; white-space: nowrap; }

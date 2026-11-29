@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { useBackofficeText } from "./backoffice-copy";
+import { MarketChart } from "./market-chart";
 
 import { Button } from "@/app/components/ui/button";
 import { Drawer } from "@/app/components/ui/drawer";
@@ -145,6 +146,7 @@ export function BackofficePanel() {
   }
 
   return <section className={styles.backoffice} aria-label="Business backoffice">
+    <MarketChart />
     {walkthrough}
     <div className={styles.simulatorBar}><div className={styles.simulatorControls}><span className={styles.monoMuted}>{text("[ SIMULADOR DE ESTADOS ]:")}</span>{STATES.map((state) => <button aria-pressed={workspace.simulationState === state.value} className={workspace.simulationState === state.value ? styles.simulationActive : ""} key={state.value} onClick={() => void runAction(() => backofficeRuntime.setSimulationState({ state: state.value }))} type="button">[ {text(state.label)} ]</button>)}</div><div className={styles.roleControls} aria-label={text("Selector de rol")}><span className={styles.monoMuted}>{text("{ ROL: }")}</span>{ROLES.map((role) => <button aria-pressed={workspace.role === role} className={workspace.role === role ? styles.roleActive : ""} key={role} onClick={() => void runAction(() => backofficeRuntime.setRole({ role }))} type="button">[ {text(role)} ]</button>)}</div></div>
     <div className={styles.controlRibbon}><label className={styles.searchField}><span>✦ FIND_SYS:</span><input aria-label={text("Buscar en el backoffice")} onChange={(event) => void runAction(() => backofficeRuntime.setSearch({ search: event.target.value }))} placeholder={text("Pedido, cliente, empresa, artículo...")} value={workspace.search} /></label><label className={styles.periodField}><span>{text("[ PERIODO ]")}</span><select aria-label={text("Periodo")} onChange={(event) => void runAction(() => backofficeRuntime.setPeriod({ period: event.target.value as BackofficePeriod }))} value={workspace.period}><option value="feb-2025">{text(periodLabel)}</option><option value="jan-2025">{text("ENERO 2025 // COMPARATIVA")}</option></select></label><span className={styles.syncBadge}>{text("● EN VIVO // SYNC: 100%")}</span></div>

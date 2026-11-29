@@ -20,8 +20,8 @@ const copy = {
         title: "Guía del constructor de agentes",
         description: "Configura un agente y comprueba cómo responde en una conversación de prueba.",
         steps: [
-          "En Configurar, ajusta el tono y elige las herramientas y fuentes de conocimiento.",
-          "Abre Probar (chat) y usa una pregunta de ejemplo o escribe la tuya.",
+          "En Qué hace, elige una plantilla y ajusta sus instrucciones.",
+          "Abre Probarlo y usa una pregunta de ejemplo o escribe la tuya.",
           "Revisa la respuesta y la traza antes de probar el despliegue local.",
         ],
       },
@@ -38,8 +38,8 @@ const copy = {
         title: "Guía de cualificación de leads",
         description: "Explora cómo se puntúa un contacto comercial y decide qué seguimiento darle.",
         steps: [
-          "Selecciona un contacto de la bandeja o añade uno con Inyectar lead test.",
-          "Abre Detalle para revisar la puntuación, los motivos y la respuesta sugerida.",
+          "Observa cómo entra un contacto, recibe una puntuación y pasa a Completados.",
+          "Pausa la simulación y abre un expediente para revisar la respuesta sugerida.",
           "Reasigna el contacto, edita la respuesta o aprueba el seguimiento de prueba.",
         ],
       },
@@ -47,8 +47,8 @@ const copy = {
         title: "Guía de pedidos en tiempo real",
         description: "Envía un pedido de prueba y sigue los cambios que ven el cliente y la cocina.",
         steps: [
-          "En Cliente, ajusta el carrito y envía el pedido.",
-          "Abre Cocina para preparar el pedido y marcarlo como listo.",
+          "Sigue el pedido resaltado desde Nuevo hasta Entregado.",
+          "Pausa la simulación para moverlo a mano, o ve a Cliente, ajusta el carrito y envía tu propio pedido.",
           "Consulta el registro de eventos para ver cuándo se produjo cada cambio de estado.",
         ],
       },
@@ -56,7 +56,7 @@ const copy = {
         title: "Guía de gestión empresarial",
         description: "Explora cómo cambia la operación al gestionar pedidos, facturas e inventario.",
         steps: [
-          "Elige un periodo o busca un pedido en el panel.",
+          "Selecciona una empresa para ver cómo se actualizan sus cotizaciones.",
           "Pulsa Ver en un pedido para abrir el expediente del cliente y consultar su historial.",
           "Prueba los roles Admin, Editor y Lector para ver qué acciones tiene disponibles cada uno.",
         ],
@@ -74,8 +74,8 @@ const copy = {
         title: "Agent Builder guide",
         description: "Configure an agent and see how it responds in a sample conversation.",
         steps: [
-          "Under Configure, adjust the tone and select tools and knowledge sources.",
-          "Open Test (chat) and choose a sample prompt or type your own.",
+          "In What it does, pick a template and edit its instructions.",
+          "Open Try it and choose a sample question or write your own.",
           "Review the response and the trace before trying a local deployment.",
         ],
       },
@@ -92,8 +92,8 @@ const copy = {
         title: "Lead qualification guide",
         description: "See how a lead is scored and decide how to follow up.",
         steps: [
-          "Select a lead from the inbox or add one using Inject test lead.",
-          "Open Detail to review the score, the reasons behind it, and the suggested response.",
+          "Watch a contact arrive, receive a score and move to Completed.",
+          "Pause the simulation and open a lead to review its suggested response.",
           "Reassign the lead, edit the response, or approve the sample follow-up.",
         ],
       },
@@ -101,8 +101,8 @@ const copy = {
         title: "Real-time orders guide",
         description: "Submit a sample order and follow the updates the customer and kitchen see.",
         steps: [
-          "In Customer, adjust the cart and submit the order.",
-          "Open Kitchen to prepare the order and mark it as ready.",
+          "Follow the highlighted order from New to Delivered.",
+          "Pause to move it manually, or go to Customer, adjust the cart and send your own order.",
           "Check the event log to see when each status changed.",
         ],
       },
@@ -110,7 +110,7 @@ const copy = {
         title: "Business backoffice guide",
         description: "Explore how managing orders, invoices, and inventory affects the operation.",
         steps: [
-          "Choose a time period or search for an order in the dashboard.",
+          "Select a company to see its stock prices update.",
           "Select View on an order to open its customer record and review the history.",
           "Try the Admin, Editor, and Reader roles to see which actions each one can take.",
         ],
@@ -120,6 +120,11 @@ const copy = {
 };
 
 const DemoGuideContext = createContext<(() => void) | null>(null);
+const DemoGuideOpenContext = createContext(false);
+
+export function useDemoGuideOpen() {
+  return useContext(DemoGuideOpenContext);
+}
 
 function subscribeToStorage(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -176,7 +181,7 @@ export function DemoGuideProvider({ children, demo }: { children: ReactNode; dem
 
   return (
     <DemoGuideContext value={() => setVisibility("manual")}>
-      {children}
+      <DemoGuideOpenContext value={open}>{children}</DemoGuideOpenContext>
       <Modal
         closeLabel={text.close}
         description={guide.description}
