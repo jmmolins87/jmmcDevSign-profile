@@ -15,20 +15,28 @@ import { validateCustomerEdit, validateManualOrder, normalizeSearchText, orderMa
 
 export type BackofficeRuntimeController = BackofficeRuntimeService & {
   getWorkspace(): Promise<BackofficeWorkspace>;
+  resetWorkspace(): Promise<BackofficeWorkspace>;
+  receiveSampleSale(): Promise<{ workspace: BackofficeWorkspace; order?: BackofficeWorkspace["orders"][number] }>;
 };
+
+const SAMPLE_SALES = [
+  { customerId: "CLI-7720", label: "Jarrón Terracota Raw V", quantity: 4, unitCents: 9250 },
+  { customerId: "CLI-6654", label: "Arcilla Chamota 25kg", quantity: 2, unitCents: 9250 },
+  { customerId: "CLI-5512", label: "Maceta Basalto Brut", quantity: 8, unitCents: 6200 },
+  { customerId: "CLI-8841", label: "Macetas Raw", quantity: 12, unitCents: 2000 },
+] as const;
 
 function formatEuro(cents: number): string {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(cents / 100);
 }
 
-function parseEuro(value: string): number {
-  const normalized = value.replace(/[^0-9,.-]/g, "").replace(/\./g, "").replace(",", ".");
-  const parsed = Number.parseFloat(normalized);
-  return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
+function orderNumber(id: string): number {
+  return Number.parseInt(id.replace(/\D/g, ""), 10) || 0;
 }
 
 function nextEvent(workspace: BackofficeWorkspace, type: BackofficeAuditEvent["type"], actor: BackofficeAuditEvent["actor"], message: string, tone: BackofficeAuditEvent["tone"]): BackofficeAuditEvent {
-  const sequence = String(workspace.auditEvents.length + 1).padStart(3, "0");
+  const count = workspace.auditEvents.filter((event) => !event.id.startsWith("audit-sale-")).length;
+  const sequence = String(count + 1).padStart(3, "0");
   return { id: `audit-${type}-${sequence}`, type, actor, message, at: `14:50:${sequence}`, tone };
 }
 
@@ -45,15 +53,23 @@ function withAudit(workspace: BackofficeWorkspace, event: BackofficeAuditEvent):
   return { ...workspace, auditEvents: [event, ...workspace.auditEvents] };
 }
 
-function updateCurrentMetrics(workspace: BackofficeWorkspace, totalCents: number): BackofficeWorkspace {
+function recordRevenue(workspace: BackofficeWorkspace, totalCents: number): BackofficeWorkspace {
   const metrics = workspace.metrics[workspace.period].map((metric) => ({ ...metric }));
-  const revenue = parseEuro(metrics[0]?.value ?? "0") + totalCents;
+  const series = workspace.revenueSeries[workspace.period];
+  const revenue = series.reduce((sum, point) => sum + point.currentCents, 0) + totalCents;
   const orders = Number.parseInt(metrics[1]?.value ?? "0", 10) + 1;
   const averageTicket = orders > 0 ? Math.round(revenue / orders) : 0;
   metrics[0] = { ...metrics[0]!, value: formatEuro(revenue), detail: metrics[0]!.detail };
   metrics[1] = { ...metrics[1]!, value: String(orders) };
   metrics[2] = { ...metrics[2]!, value: formatEuro(averageTicket) };
-  return { ...workspace, metrics: { ...workspace.metrics, [workspace.period]: metrics } };
+  const points = series.map((point, index) => index === series.length - 1
+    ? { ...point, currentCents: point.currentCents + totalCents }
+    : point);
+  return {
+    ...workspace,
+    metrics: { ...workspace.metrics, [workspace.period]: metrics },
+    revenueSeries: { ...workspace.revenueSeries, [workspace.period]: points },
+  };
 }
 
 export function getFilteredBackofficeOrders(workspace: BackofficeWorkspace) {
@@ -111,19 +127,53 @@ export function createBackofficeRuntime(repository: BackofficeRepository): Backo
     return repository.updateWorkspace({ selectedCustomerId: input.customerId, simulationState: input.customerId ? "drawer" : "live" });
   }
 
-  async function createManualOrder(input: { customerId: string; items: OrderItem[]; totalCents: number }): Promise<{ workspace: BackofficeWorkspace; order: BackofficeWorkspace["orders"][number] }> {
-    const workspace = await repository.getWorkspace();
-    assertBackofficePermission(workspace.role, "create-order");
+  let mutationQueue = Promise.resolve();
+
+  function serialize<Args extends unknown[], Result>(mutate: (...args: Args) => Promise<Result>) {
+    return (...args: Args): Promise<Result> => {
+      const result = mutationQueue.then(() => mutate(...args));
+      mutationQueue = result.then(() => undefined, () => undefined);
+      return result;
+    };
+  }
+
+  async function recordOrder(workspace: BackofficeWorkspace, input: { customerId: string; items: OrderItem[]; totalCents: number }, sample = false) {
     const errors = validateManualOrder(input);
     if (errors.length > 0) throw new Error(errors.join(" "));
     const customer = workspace.customers.find((candidate) => candidate.id === input.customerId);
     if (!customer) throw new Error("El cliente seleccionado no existe.");
-    const nextNumber = workspace.orders.reduce((max, order) => Math.max(max, Number.parseInt(order.id.replace(/\D/g, ""), 10) || 0), 0) + 1;
-    const order = { id: `#ORD-${nextNumber}`, customerId: customer.id, customerName: customer.name, company: customer.name, location: customer.phoneAndAddress, items: input.items.map((item) => ({ ...item })), relativeTime: "ahora", totalCents: input.totalCents, status: "processing" as const };
-    const event = nextEvent(workspace, "order", workspace.role, `Pedido ${order.id} registrado manualmente.`, "accent");
-    const next = updateCurrentMetrics(withAudit({ ...workspace, orders: [order, ...workspace.orders], page: 1 }, event), input.totalCents);
-    const saved = await repository.updateWorkspace(next);
+    const nextNumber = workspace.orders.reduce((max, order) => Math.max(max, orderNumber(order.id)), 0) + 1;
+    const order = { id: `#ORD-${nextNumber}`, customerId: customer.id, customerName: customer.name, company: customer.name, location: customer.phoneAndAddress, items: input.items.map((item) => ({ ...item })), relativeTime: "ahora", totalCents: input.totalCents, status: sample ? "paid" as const : "processing" as const, ...(sample ? { sampleSale: true as const } : {}) };
+    const event = nextEvent(workspace, "order", workspace.role, sample ? `Cobro confirmado para ${order.id}.` : `Pedido ${order.id} registrado manualmente.`, "accent");
+    if (sample) event.id = `audit-sale-${nextNumber}`;
+    const history = sample ? workspace.orders.filter((entry, index) => index < 79 || !entry.sampleSale) : workspace.orders;
+    const next = recordRevenue(withAudit({ ...workspace, orders: [order, ...history] }, event), input.totalCents);
+    const saved = await repository.updateWorkspace({
+      orders: next.orders,
+      auditEvents: next.auditEvents.filter((entry, index) => index < 79 || !entry.id.startsWith("audit-sale-")),
+      metrics: next.metrics,
+      revenueSeries: next.revenueSeries,
+      ...(sample ? {} : { page: 1 }),
+    });
     return { workspace: saved, order };
+  }
+
+  async function createManualOrder(input: { customerId: string; items: OrderItem[]; totalCents: number }) {
+    const workspace = await repository.getWorkspace();
+    assertBackofficePermission(workspace.role, "create-order");
+    return recordOrder(workspace, input);
+  }
+
+  async function receiveSampleSale() {
+    const workspace = await repository.getWorkspace();
+    if (workspace.simulationState !== "live" || workspace.period !== "feb-2025" || workspace.role === "LECTOR") return { workspace };
+    const sequence = orderNumber(workspace.orders[0]?.id ?? "");
+    const sale = SAMPLE_SALES[sequence % SAMPLE_SALES.length];
+    return recordOrder(workspace, {
+      customerId: sale.customerId,
+      items: [{ label: sale.label, quantity: sale.quantity }],
+      totalCents: sale.quantity * sale.unitCents,
+    }, true);
   }
 
   async function emitInvoice(input: { invoiceId: string }): Promise<BackofficeWorkspace> {
@@ -173,7 +223,23 @@ export function createBackofficeRuntime(repository: BackofficeRepository): Backo
     return repository.updateWorkspace({ toast: null });
   }
 
-  return { getWorkspace, setRole, setSimulationState, setPeriod, setSearch, setPage, selectCustomer, createManualOrder, emitInvoice, editCustomer, updateStock, exportOrdersCsv, dismissToast };
+  return {
+    getWorkspace,
+    resetWorkspace: serialize(() => repository.resetWorkspace()),
+    setRole: serialize(setRole),
+    setSimulationState: serialize(setSimulationState),
+    setPeriod: serialize(setPeriod),
+    setSearch: serialize(setSearch),
+    setPage: serialize(setPage),
+    selectCustomer: serialize(selectCustomer),
+    createManualOrder: serialize(createManualOrder),
+    receiveSampleSale: serialize(receiveSampleSale),
+    emitInvoice: serialize(emitInvoice),
+    editCustomer: serialize(editCustomer),
+    updateStock: serialize(updateStock),
+    exportOrdersCsv,
+    dismissToast: serialize(dismissToast),
+  };
 }
 
 export const backofficeRuntime = createBackofficeRuntime(backofficeRepository);

@@ -49,6 +49,7 @@ export function isBackofficeOrder(value: unknown): value is BackofficeOrder {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
+    (value.sampleSale === undefined || value.sampleSale === true) &&
     typeof value.customerId === "string" &&
     typeof value.customerName === "string" &&
     typeof value.company === "string" &&

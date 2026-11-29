@@ -7,10 +7,10 @@ import type { QualificationAuditEvent, QualificationLead } from "./qualification
 const MOCK_EVENT_TIME = "09:00:12";
 const SAMPLE_PREFIX = "lead-simulation-";
 const sampleContacts = [
-  { name: "Lucía Ramos", company: "Northline", email: "lucia@northline.example", score: 92 },
-  { name: "Noah Chen", company: "Harbor Labs", email: "noah@harbor.example", score: 85 },
-  { name: "Amelia Costa", company: "Atlas Studio", email: "amelia@atlas.example", score: 77 },
-] as const;
+  { name: "Lucía Ramos", company: "Northline", email: "lucia@northline.example", score: 92, role: "Directora de operaciones", origin: "web-form", budget: "45.000 €", organizationDetail: "Distribución B2B, 120 empleados", message: "Recibimos 600 pedidos diarios y queremos conectarlos con el ERP este trimestre.", evaluation: ["Volumen suficiente para automatizar", "Presupuesto y trimestre confirmados"], recommendation: "Agendar diagnóstico con operaciones" },
+  { name: "Noah Chen", company: "Harbor Labs", email: "noah@harbor.example", score: 85, role: "Responsable técnico", origin: "webhook-api", budget: "25.000 €", organizationDetail: "Equipo SaaS de 28 personas", message: "Necesitamos centralizar las solicitudes de soporte y reducir el tiempo de respuesta.", evaluation: ["Necesidad y presupuesto definidos", "Validar acceso al sistema de tickets"], recommendation: "Pedir un ejemplo de ticket y confirmar alcance" },
+  { name: "Amelia Costa", company: "Atlas Studio", email: "amelia@atlas.example", score: 55, role: "Fundadora", origin: "github", budget: "Por confirmar", organizationDetail: "Estudio de diseño de 5 personas", message: "Buscamos ideas para clasificar formularios. Aún no tenemos presupuesto ni fecha.", evaluation: ["Objetivo inicial identificado", "Presupuesto y calendario pendientes"], recommendation: "Enviar información para preparar el proyecto" },
+] as const satisfies readonly (Pick<QualificationLead, "name" | "company" | "email" | "score" | "role" | "origin" | "budget" | "organizationDetail" | "message" | "recommendation"> & { evaluation: readonly string[] })[];
 
 export function isCompletedSampleLead(lead: QualificationLead): boolean {
   return lead.sampleStage === "completed";
@@ -52,12 +52,13 @@ export function createQualificationRuntimeService(
       if (workspace.simulationState === "empty" || workspace.simulationState === "skeleton") return { workspace };
 
       const sampleLeads = workspace.leads.filter((lead) => lead.sampleStage !== undefined);
-      const activeLead = sampleLeads.find((lead) => !isCompletedSampleLead(lead));
+      const targetStage = step === "qualify" ? "received" : "qualified";
+      const activeLead = sampleLeads.findLast((lead) => lead.sampleStage === targetStage);
       let lead: QualificationLead;
       let eventType: QualificationAuditEvent["type"];
 
       if (step === "arrival") {
-        if (activeLead) return { workspace, lead: activeLead };
+        if (sampleLeads.filter((lead) => !isCompletedSampleLead(lead)).length >= 4) return { workspace };
         const nextNumber = 1 + Math.max(0, ...sampleLeads.map((sample) => Number(sample.id.slice(SAMPLE_PREFIX.length))));
         const contact = sampleContacts[(nextNumber - 1) % sampleContacts.length];
         lead = {
@@ -65,11 +66,13 @@ export function createQualificationRuntimeService(
           ...contact,
           id: `${SAMPLE_PREFIX}${nextNumber}`,
           sampleStage: "received",
-          phone: "+1 202 555 0148",
+          phone: "—",
+          phoneVerified: false,
           score: 0,
           tier: "discard",
           evaluation: [],
           recommendation: "Pendiente de evaluación",
+          confidence: "—",
           responseDraft: `Hola ${contact.name}, hemos recibido tu consulta y podemos revisarla en una sesión técnica.`,
           sequenceState: "paused",
           lastEvent: "LEAD_RECEIVED",
@@ -85,8 +88,8 @@ export function createQualificationRuntimeService(
             sampleStage: "qualified",
             score: contact.score,
             tier: contact.score >= 85 ? "A" : "B",
-            evaluation: [...QUALIFICATION_TEST_LEAD_FIXTURE.evaluation],
-            recommendation: QUALIFICATION_TEST_LEAD_FIXTURE.recommendation,
+            evaluation: [...contact.evaluation],
+            recommendation: contact.recommendation,
             lastEvent: "LEAD_QUALIFIED",
           };
           eventType = "qualification";

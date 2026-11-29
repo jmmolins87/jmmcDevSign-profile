@@ -7,12 +7,13 @@ La actividad de varias demos depende de pulsar «Iniciar demo». Los visitantes 
 - Arrancar ciclos de pedidos y cualificación de leads al entrar en la demo.
 - Incorporar cotizaciones reales mediante un gráfico gratuito con atribución.
 - Guiar la configuración del agente desde una plantilla hasta la primera pregunta.
+- Solapar comandas y cualificaciones, procesar sucesivas entradas en el workflow y conectar la gráfica de ingresos a cobros simulados.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `demo-automation`: reproducción continua en pedidos y cualificación, gráfico bursátil y recorrido guiado para configurar un agente.
+- `demo-automation`: simulación de las cinco demos, gráfica de ingresos y cotizaciones, y recorrido para configurar y probar un agente.
 
 ## Impact
 

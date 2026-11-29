@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createBackofficeRepository } from "@/app/[locale]/demos/business-backoffice/domain/backoffice-repository";
+import { createBackofficeWorkspace } from "@/app/[locale]/demos/business-backoffice/domain/backoffice-fixtures";
 import { BACKOFFICE_PERMISSIONS, hasBackofficePermission } from "@/app/[locale]/demos/business-backoffice/domain/backoffice-permissions";
 import { createBackofficeRuntime, getFilteredBackofficeOrders, getPaginatedBackofficeOrders } from "@/app/[locale]/demos/business-backoffice/domain/backoffice-runtime";
 
@@ -60,6 +61,38 @@ describe("business backoffice permissions and runtime", () => {
     const after = await runtime.getWorkspace();
 
     expect(after.orders).toEqual(before.orders);
+  });
+
+  it("keeps concurrent invoices and simulated sales, with distinct customers and reconciled totals", async () => {
+    const runtime = createRuntime();
+    const initial = await runtime.getWorkspace();
+    const sale = runtime.receiveSampleSale();
+    await Promise.resolve();
+    const [first] = await Promise.all([sale, runtime.emitInvoice({ invoiceId: "FAC-2025-089" })]);
+    const second = await runtime.receiveSampleSale();
+    expect(first.order?.customerId).toBeDefined();
+    expect(second.order?.customerId).not.toBe(first.order?.customerId);
+    const current = await runtime.getWorkspace();
+    expect(current.orders.slice(0, 2)).toEqual([second.order, first.order]);
+    expect(current.auditEvents.some((event) => event.message.includes("FAC-2025-089 emitida"))).toBe(true);
+    expect(current.revenueSeries["feb-2025"].at(-1)?.currentCents).toBe(
+      initial.revenueSeries["feb-2025"].at(-1)!.currentCents + first.order!.totalCents + second.order!.totalCents,
+    );
+    await runtime.setPeriod({ period: "jan-2025" });
+    const historic = await runtime.receiveSampleSale();
+    expect(historic.order).toBeUndefined();
+    expect(historic.workspace.revenueSeries["jan-2025"]).toEqual(initial.revenueSeries["jan-2025"]);
+  });
+
+  it("reconciles legacy sales already credited to the KPI when loading the chart", async () => {
+    const legacy = createBackofficeWorkspace();
+    legacy.metrics["feb-2025"][0].value = "48.390,00 €";
+    legacy.revenueSeries["jan-2025"][3].currentCents = 1_395_000;
+    const repository = createBackofficeRepository({ getItem: () => JSON.stringify(legacy), setItem() {} });
+    const restored = await repository.getWorkspace();
+    expect(restored.revenueSeries["feb-2025"][3].currentCents).toBe(1_699_000);
+    expect(restored.revenueSeries["jan-2025"][3].currentCents).toBe(1_290_000);
+    expect(restored.orders).toEqual(legacy.orders);
   });
 
   it("exports the filtered orders with a stable CSV header", async () => {

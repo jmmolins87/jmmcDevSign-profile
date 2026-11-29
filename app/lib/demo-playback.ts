@@ -115,8 +115,9 @@ export function createDemoPlayback(initialOptions: PlaybackOptions, clock: Playb
       }
     },
     autoplay() {
-      if (state.status !== "idle") return;
-      publish({ ...state, status: "running" });
+      if ((state.status !== "idle" && state.status !== "completed") || resetPending || startPending || inFlight) return;
+      remainingMs = options.steps[0].durationMs;
+      publish({ status: "running", currentStep: 0, progress: 0 });
       schedule();
     },
     updateOptions(next: PlaybackOptions) {

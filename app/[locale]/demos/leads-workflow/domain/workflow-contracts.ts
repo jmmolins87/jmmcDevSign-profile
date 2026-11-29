@@ -28,7 +28,7 @@ export interface WorkflowRepositorySnapshotAdapter extends WorkflowRepository {
 }
 
 export interface WorkflowRuntimeService {
-  beginExecution(input: { workflowId: string; mode: "simulation" | "test" }): Promise<WorkflowWorkspaceSnapshot>;
+  beginExecution(input: { workflowId: string; mode: "simulation" | "test"; leadId?: string }): Promise<WorkflowWorkspaceSnapshot>;
   executeNode(input: { workflowId: string; nodeId: string; mode: "simulation" | "test" }): Promise<WorkflowWorkspaceSnapshot>;
   simulateTrigger(input: { workflowId: string }): Promise<{
     workflow: WorkflowDefinition;
