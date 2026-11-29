@@ -15,11 +15,10 @@ describe("demo walkthrough controls", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("keeps workflow idle until started, freezes in pause and restores fixtures on reset", async () => {
+  it("starts the workflow automatically, freezes in pause and restores fixtures on reset", async () => {
     await act(async () => { render(<WorkflowPanel />); });
-    await act(() => vi.advanceTimersByTimeAsync(5000));
+    await act(() => vi.advanceTimersByTimeAsync(4000));
     expect(screen.getByRole("progressbar", { name: "Progreso de reproducción" })).toHaveAttribute("value", "0");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Iniciar demo" })); });
     await act(() => vi.advanceTimersByTimeAsync(700));
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "20");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Pausar demo" })); });
@@ -80,7 +79,7 @@ describe("demo walkthrough controls", () => {
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(screen.getByRole("progressbar", { name: "Playback progress" })).toHaveAttribute("value", "25");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Resume demo" })); });
-    await act(() => vi.advanceTimersByTimeAsync(2700));
+    await act(() => vi.advanceTimersByTimeAsync(3500));
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "100");
     expect(screen.getByRole("button", { name: /04\. JUST DEPLOYED/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(/Mock response: processed/)).toBeInTheDocument();

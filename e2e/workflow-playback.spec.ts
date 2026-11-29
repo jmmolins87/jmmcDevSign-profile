@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pauseDemoClock } from "./helpers/demo-clock";
 
 const browserErrors = new WeakMap<Page, string[]>();
 test.beforeEach(({ page }) => {
@@ -57,8 +58,8 @@ for (const locale of ["es", "en"] as const) {
     await page.clock.install({ time: new Date("2026-11-15T09:00:00Z") });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/${locale}/demos/leads-workflow`);
+    await pauseDemoClock(page);
     await expect(page.getByRole("heading", { name: text.title })).toBeVisible();
-    await page.clock.pauseAt(new Date("2026-11-15T09:01:00Z"));
     await page.getByRole("button", { name: text.start, exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: text.pause, exact: true })).toBeVisible();
@@ -84,8 +85,8 @@ for (const locale of ["es", "en"] as const) {
   test(`${locale}: workflow inference error stops the trace and remains recoverable`, async ({ page }) => {
     await page.clock.install({ time: new Date("2026-11-15T09:00:00Z") });
     await page.goto(`/${locale}/demos/leads-workflow`);
+    await pauseDemoClock(page);
     await expect(page.getByRole("heading", { name: text.title })).toBeVisible();
-    await page.clock.pauseAt(new Date("2026-11-15T09:01:00Z"));
     await page.getByRole("button", { name: text.critical }).click();
     await page.getByRole("button", { name: text.start, exact: true }).click();
     await page.clock.runFor(5000);

@@ -1,4 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { pauseDemoClock } from "./helpers/demo-clock";
+
+test("a simulated sale moves the internal revenue chart and can be paused", async ({ page }) => {
+  await page.route("**/embed-widget-symbol-overview.js", (route) => route.abort());
+  await page.clock.install({ time: new Date("2026-11-15T10:00:00Z") });
+  await page.goto("/es/demos/business-backoffice");
+  const revenue = page.getByRole("region", { name: "Flujo de ingresos" });
+  await expect(revenue).toBeVisible();
+  await pauseDemoClock(page);
+  const points = revenue.getByRole("img").locator("polyline").last();
+  const initial = await points.getAttribute("points");
+  await page.clock.runFor(6500);
+  await expect(points).not.toHaveAttribute("points", initial!);
+  await expect(revenue).toContainText("#ORD-9043");
+  await expect(page.getByRole("row").filter({ hasText: "#ORD-9043" })).toContainText("PAGADO");
+  await revenue.getByRole("button", { name: "Pausar ventas" }).click();
+  const paused = await points.getAttribute("points");
+  await page.clock.runFor(12_000);
+  await expect(points).toHaveAttribute("points", paused!);
+});
 
 test("market chart recovers after the provider fails to load", async ({ page }) => {
   const widgetScript = "**/embed-widget-symbol-overview.js";

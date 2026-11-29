@@ -247,11 +247,17 @@ export function WorkflowPanel() {
   const [persistenceNotice, setPersistenceNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string[]>([]);
+  const [previewEnabled, setPreviewEnabled] = useState(true);
   const executionMode = useRef<"simulation" | "test">("simulation");
   const failInference = useRef(false);
+  const canPreview = previewEnabled && snapshot.workflow.preset === "live-monitoring"
+    && snapshot.workflow.nodes.length === createWorkflowFixture().nodes.length;
   const playback = useDemoPlayback({
+    autoStartAfterMs: canPreview ? 4_000 : undefined,
+    autoRepeatAfterMs: canPreview ? 14_000 : undefined,
     steps: getWorkflowExecutionOrder(createWorkflowFixture()).map((node) => ({ id: node.id, label: node.label, durationMs: 700 })),
     onReset: async () => {
+      setPreviewEnabled(false);
       let restored = await workflowRepository.resetPlayback();
       if (failInference.current) {
         await workflowRuntimeService.selectPreset({ workflowId: WORKFLOW_ID, preset: "critical-routing" });
@@ -265,7 +271,10 @@ export function WorkflowPanel() {
     },
     onStep: async (nodeId, index) => {
       try {
-        if (index === 0) await workflowRuntimeService.beginExecution({ workflowId: WORKFLOW_ID, mode: executionMode.current });
+        if (index === 0) {
+          if (canPreview) executionMode.current = "simulation";
+          await workflowRuntimeService.beginExecution({ workflowId: WORKFLOW_ID, mode: executionMode.current, leadId: canPreview ? undefined : selectedLeadId });
+        }
         setSnapshot(await workflowRuntimeService.executeNode({ workflowId: WORKFLOW_ID, nodeId, mode: executionMode.current }));
         if (index === 4) setStatusMessage(executionMode.current === "test" ? t("Test ejecutado: traza determinista disponible en el registro.") : t("Disparo simulado: pipeline completado y lead actualizado."));
       } catch (cause) {
@@ -318,6 +327,8 @@ export function WorkflowPanel() {
   }, [t]);
 
   const visibleLeads = useMemo(() => filterWorkflowLeads(snapshot.leads, snapshot.filters), [snapshot.filters, snapshot.leads]);
+  const latestEvent = snapshot.events.findLast((event) => event.id.startsWith("event-playback-"));
+  const latestLead = snapshot.leads.find((lead) => lead.id === latestEvent?.leadId);
 
   async function reloadSnapshot(): Promise<string | null> {
     const nextSnapshot = await workflowRepository.getSnapshot();
@@ -327,6 +338,7 @@ export function WorkflowPanel() {
   }
 
   async function runOperation(operation: () => Promise<unknown>, successMessage: string): Promise<void> {
+    setPreviewEnabled(false);
     setBusy(true);
     setErrorMessage(null);
     setErrorDetails([]);
@@ -393,7 +405,27 @@ export function WorkflowPanel() {
       <main>
         <DemoPlaybackControls guide="workflow" playback={playbackControls} />
         <section className="workflow-command-bar">
-          <div className="grid gap-2"><div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-primary"><span className="text-accent">✦</span><h1>{t("EN VIVO // INGESTIÓN TELEMÉTRICA")}</h1></div><div className="flex flex-wrap gap-3 font-mono text-[10px] uppercase text-on-surface-variant"><span>{t("{ LATENCIA P95: ")}<strong className="text-primary">18ms</strong> &#125;</span><span className="text-border">/</span><span>{t("{ INGESTA: ")}<strong className="text-accent">1.482 / MIN</strong> &#125;</span><span className="text-border">/</span><span>&#123; MESH: AWS_ORCHESTRATOR_EKS &#125;</span></div></div>
+          <div className="grid gap-2">
+            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-primary">
+              <span className="text-accent" aria-hidden="true">✦</span>
+              <h1>{t("EN VIVO // INGESTIÓN TELEMÉTRICA")}</h1>
+            </div>
+            <p aria-live="polite" className="font-mono text-xs text-on-surface-variant">
+              {latestLead && latestEvent ? `${latestLead.name} · ${latestEvent.label}`
+                : locale === "en" ? "Waiting for a simulated form submission" : "Esperando una solicitud de ejemplo"}
+            </p>
+            <button className="workflow-control-button justify-self-start" type="button" onClick={() => {
+              if (previewEnabled) {
+                setPreviewEnabled(false);
+                void playback.pause();
+              } else {
+                setPreviewEnabled(true);
+                void playback.resume();
+              }
+            }}>{previewEnabled
+              ? (locale === "en" ? "Pause automatic entries" : "Pausar entradas automáticas")
+              : (locale === "en" ? "Enable automatic entries" : "Activar entradas automáticas")}</button>
+          </div>
           <div className="flex flex-wrap gap-2"><button className="workflow-control-button" disabled={busy} onClick={handleAddNode} type="button">{t("[ + AÑADIR NODO ]")}</button><button className="workflow-control-button workflow-control-accent" disabled={busy} onClick={handleSimulate} type="button">{t("✦ [ SIMULAR DISPARO ]")}</button><button className="workflow-deploy-button" disabled={busy} onClick={handleTest} type="button">{t("[ EJECUTAR TEST ↵ ]")}</button></div>
         </section>
         <section aria-label={t("Presets del workflow")} className="workflow-preset-bar"><span className="font-mono text-[10px] uppercase tracking-[0.12em] text-outline">{t("{ PRESET_ESTADO }:")}</span>{WORKFLOW_PRESET_VALUES.map((preset) => <button aria-pressed={snapshot.workflow.preset === preset} className={"workflow-preset-button " + (snapshot.workflow.preset === preset ? "workflow-preset-active" : "")} disabled={busy} key={preset} onClick={() => handlePreset(preset)} type="button">{snapshot.workflow.preset === preset ? "■ " : ""}{t(presetLabels[preset])}</button>)}<span className="hidden font-mono text-[10px] uppercase text-on-surface-variant lg:inline">AUTOPILOT: <strong className="text-primary">ENGAGED</strong> / FAILOVER: ACTIVE / &#123; + &#125;</span></section>

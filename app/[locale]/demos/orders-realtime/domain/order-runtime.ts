@@ -12,6 +12,12 @@ import {
 import type { MockOrder, OrderConnectionState, OrderItem, OrderItemId, OrderStreamEvent, OrdersWorkspace } from "./order-types";
 
 const MOCK_EVENT_TIME = "14:42:00.000";
+const SHIFT_ORDERS = [
+  { name: "Elena R.", serviceType: "takeaway", tableLabel: "RECOGIDA", cart: { smash: 1, fries: 1, drink: 1 } },
+  { name: "Pablo G.", serviceType: "table", tableLabel: "MESA 06", cart: { smash: 3, fries: 2, drink: 3 } },
+  { name: "Sara M.", serviceType: "takeaway", tableLabel: "RECOGIDA", cart: { smash: 2, fries: 1, drink: 2 } },
+  { name: "Óscar V.", serviceType: "table", tableLabel: "MESA 02", cart: { smash: 2, fries: 2, drink: 2 } },
+] satisfies readonly { name: string; serviceType: MockOrder["serviceType"]; tableLabel: string; cart: OrdersWorkspace["cart"] }[];
 
 function createRuntimeEvent(
   id: string,
@@ -20,7 +26,7 @@ function createRuntimeEvent(
   latency: string,
   orderId?: string,
 ): OrderStreamEvent {
-  return { id, orderId, type, message, latency, at: MOCK_EVENT_TIME };
+  return { id, orderId, type, message, latency, at: orderId?.startsWith("SIM-") ? new Date().toISOString().slice(11, 23) : MOCK_EVENT_TIME };
 }
 
 function getOrderOrThrow(workspace: OrdersWorkspace, orderId: string): MockOrder {
@@ -58,7 +64,8 @@ export function createOrdersRuntimeService(
   async function createOrder(sample: boolean): Promise<{ workspace: OrdersWorkspace; order: MockOrder }> {
     const workspace = await repository.getWorkspace();
     const prefix = sample ? "SIM" : "B";
-    const cart = sample ? { smash: 1, fries: 1, drink: 1 } : workspace.cart;
+    const example = sample ? SHIFT_ORDERS[workspace.orderCounter % SHIFT_ORDERS.length] : undefined;
+    const cart = example?.cart ?? workspace.cart;
     let nextCounter = workspace.orderCounter + 1;
     let orderId = `${prefix}-${nextCounter}`;
     while (workspace.orders.some((order) => order.id === orderId)) {
@@ -69,10 +76,10 @@ export function createOrdersRuntimeService(
     const totals = calculateCartTotals(cart);
     const order: MockOrder = {
       id: orderId,
-      customer: "Elena R.",
-      customerShort: "Elena R.",
-      serviceType: "takeaway",
-      tableLabel: "MESA INTERNA 03",
+      customer: example?.name ?? "Elena R.",
+      customerShort: example?.name ?? "Elena R.",
+      serviceType: example?.serviceType ?? "takeaway",
+      tableLabel: example?.tableLabel ?? "MESA INTERNA 03",
       status: "new",
       items: createCartItems(cart),
       ...totals,
@@ -199,7 +206,7 @@ export function createOrdersRuntimeService(
         createRuntimeEvent(
           `scenario-${scenario}`,
           "SCENARIO",
-          scenario === "rush" ? 'LOAD_SCENARIO: "03. COCINA EN HORA PUNTA // 14 TICKETS SIMULADOS"' : `scenario:${scenario}`,
+          scenario === "rush" ? 'LOAD_SCENARIO: "03. COCINA EN HORA PUNTA // AUMENTAN LAS LLEGADAS"' : `scenario:${scenario}`,
           scenario === "high_latency" ? "180ms" : scenario === "rush" ? "12ms" : "24ms",
         ),
         transport,
@@ -208,7 +215,7 @@ export function createOrdersRuntimeService(
       if (scenario === "rush") {
         await publishUnlessPaused(
           await repository.getWorkspace(),
-          createRuntimeEvent("scenario-rush-queue-burst", "RUSH", "queue:burst warning: kitchen load 85%", "28ms"),
+          createRuntimeEvent("scenario-rush-queue-burst", "RUSH", "queue: one new ticket per simulated minute", "28ms"),
           transport,
         );
       }

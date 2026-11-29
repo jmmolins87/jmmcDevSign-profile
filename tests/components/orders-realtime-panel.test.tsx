@@ -80,7 +80,7 @@ describe("OrdersPanel", () => {
     expect(screen.getByText("BUFFER: 7 / 40 EVENTS")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /03\. COCINA EN HORA PUNTA/u }));
-    expect(await screen.findByText(/queue:burst warning: kitchen load 85%/u)).toBeInTheDocument();
+    expect(await screen.findByText(/queue: one new ticket per simulated minute/u)).toBeInTheDocument();
     expect(screen.getByText(/\[WSS:RUSH\]/u)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /03\. COCINA EN HORA PUNTA/u })).toHaveAttribute("aria-pressed", "true");
   });

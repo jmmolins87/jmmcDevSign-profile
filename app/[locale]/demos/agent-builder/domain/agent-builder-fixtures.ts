@@ -105,6 +105,28 @@ export const AGENT_QUICK_PROMPT_FIXTURES = [
   "Propón el siguiente paso operativo.",
 ] as const;
 
+const PREVIEW_CASE = {
+  es: {
+    prompt: "El servicio de pedidos tarda diez segundos. ¿Por dónde empiezo el diagnóstico?",
+    answer: "Según el runbook de ejemplo, localiza un pedido lento por su ID de trazabilidad. Compara el tiempo en cola, el del ERP y el de la base de datos. Si la demora coincide con reintentos del ERP, revisa primero esa integración.",
+    missingSource: "Falta el runbook de ejemplo. Para empezar necesito un ID de trazabilidad y saber si la demora afecta a todos los pedidos o solo a un canal.",
+  },
+  en: {
+    prompt: "The order service takes ten seconds. Where should I start diagnosing it?",
+    answer: "Start with the sample runbook. Find a slow order by its trace ID, then compare queue, ERP and database timings. If the delay coincides with ERP retries, investigate that integration first.",
+    missingSource: "The sample runbook is missing. I need a trace ID and whether the delay affects every order or just one channel.",
+  },
+};
+
+export function createAgentPreviewMessages(locale: keyof typeof PREVIEW_CASE, sources: AgentConfig["sources"]): AgentMessage[] {
+  const sample = PREVIEW_CASE[locale];
+  const useRunbook = sources.some((source) => source.id === "source-runbook");
+  return [
+    { id: "preview-question", role: "operator", content: sample.prompt, at: "09:00:14" },
+    { id: "preview-answer", role: "agent", content: useRunbook ? sample.answer : sample.missingSource, at: "09:00:15" },
+  ];
+}
+
 export function createAgentBuilderFixture(): AgentConfig {
   return {
     id: "agent-001",

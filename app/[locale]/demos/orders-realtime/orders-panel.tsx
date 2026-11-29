@@ -22,6 +22,7 @@ import {
 } from "@/app/[locale]/demos/orders-realtime/domain";
 
 import styles from "./orders-panel.module.css";
+import { createKitchenShift, KITCHEN_TICK_MS } from "./domain/kitchen-shift";
 
 const moneyFormatter = new Intl.NumberFormat("es-ES", { useGrouping: "always", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -84,12 +85,13 @@ function eventClassName(type: string): string {
 }
 
 type OrderCardProps = {
+  elapsedMinutes?: number;
   order: MockOrder;
   onAdvance: (orderId: string, target: "cooking" | "ready") => void;
   onDeliver: (orderId: string) => void;
 };
 
-function OrderCard({ order, onAdvance, onDeliver }: OrderCardProps) {
+function OrderCard({ order, elapsedMinutes, onAdvance, onDeliver }: OrderCardProps) {
   const text = useOrdersText();
 
   const itemNames = order.items.filter((item) => item.quantity > 0).map((item) => `${item.quantity}x ${item.name}`).slice(0, 3);
@@ -107,7 +109,7 @@ function OrderCard({ order, onAdvance, onDeliver }: OrderCardProps) {
     <article className={`${styles.orderCard} ${order.id === "B-842" || order.id.startsWith("SIM-") ? styles.orderCardFeatured : ""}`} data-sample-order={order.id.startsWith("SIM-") || undefined}>
       <div className={styles.orderCardHeader}>
         <span className={styles.orderId}>{order.id === "B-842" ? "✦" : ""}#{order.id}</span>
-        <span className={styles.orderTimer}>{order.pin ? `PIN: ${order.pin}` : order.elapsedLabel}</span>
+        <span className={styles.orderTimer}>{order.pin ? `PIN: ${order.pin}` : elapsedMinutes === undefined ? order.elapsedLabel : `${elapsedMinutes} min`}</span>
       </div>
       <div className={styles.orderCardBody}>
         <div className={styles.orderCustomer}>{order.customerShort} <span>• {order.tableLabel}</span></div>
@@ -128,49 +130,42 @@ export function OrdersPanel() {
   const [mobileView, setMobileView] = useState<MobileOrdersView>("kitchen");
   const [feedback, setFeedback] = useState("Canal de tiempo real conectado. Workspace mock preparado.");
   const [persistenceWarning, setPersistenceWarning] = useState<string | null>(null);
-  const playbackOrderId = useRef<string | null>(null);
+  const kitchenShift = useRef<ReturnType<typeof createKitchenShift> | null>(null);
+  const [minutesByOrder, setMinutesByOrder] = useState<Record<string, number>>({});
   const playback = useDemoPlayback({
     continuous: true,
-    steps: [
-      { id: "incoming", label: text("Pedido entrante · NUEVO"), durationMs: 2600 },
-      { id: "cooking", label: text("Preparar · EN PLANCHA"), durationMs: 2400 },
-      { id: "ready", label: text("Finalizar · LISTO"), durationMs: 2400 },
-      { id: "delivered", label: text("Entregar · ENTREGADO"), durationMs: 2400 },
-      { id: "archive", label: text("Archivar pedido entregado"), durationMs: 2800 },
-    ],
+    steps: [{ id: "shift", label: locale === "en" ? "Kitchen shift" : "Turno de cocina", durationMs: KITCHEN_TICK_MS }],
     async onReset() {
-      playbackOrderId.current = null;
+      kitchenShift.current = null;
+      setMinutesByOrder({});
       setWorkspace(await ordersRepository.resetWorkspace());
       setPersistenceWarning(null);
       setFeedback("Canal de tiempo real conectado. Workspace mock preparado.");
     },
-    async onStep(step) {
-      const current = await ordersRepository.getWorkspace();
+    async onStep() {
+      let current = await ordersRepository.getWorkspace();
       if (current.streamPaused || current.connectionState !== "connected") return;
-      if (step === "incoming") {
-        const unfinished = current.orders.find((entry) => entry.id.startsWith("SIM-") && entry.status !== "archived");
-        if (unfinished) {
-          playbackOrderId.current = unfinished.id;
-          return;
-        }
-        const result = await ordersRuntimeService.dispatchOrder({ sample: true });
-        playbackOrderId.current = result.order.id;
-        setWorkspace(result.workspace);
-        setFeedback(`Pedido ${result.order.id} emitido: evento recibido en NUEVO.`);
-        return;
+      const shift = kitchenShift.current ??= createKitchenShift();
+      const plan = shift.plan(current.orders, current.scenario === "rush");
+      const messages: string[] = [];
+      const labels = { new: "NUEVO", cooking: "EN PLANCHA", ready: "LISTO", delivered: "ENTREGADO", archived: "ARCHIVADO" };
+      for (const { id, target } of plan.changes) {
+        current = target === "pickup"
+          ? await ordersRuntimeService.deliverOrder({ orderId: id })
+          : await ordersRuntimeService.advanceOrder({ orderId: id, target });
+        const updated = current.orders.find((order) => order.id === id);
+        if (updated) messages.push(`#${id} · ${text(labels[updated.status])}`);
       }
-      const order = current.orders.find((entry) => entry.id === playbackOrderId.current);
-      if (!order) return;
-      const next = (step === "delivered" && order.status === "ready") || (step === "archive" && order.status === "delivered")
-        ? await ordersRuntimeService.deliverOrder({ orderId: order.id })
-        : step === "cooking" || step === "ready"
-          ? await ordersRuntimeService.advanceOrder({ orderId: order.id, target: step })
-          : current;
-      setWorkspace(next);
-      const updated = next.orders.find((entry) => entry.id === order.id);
-      if (updated && updated.status !== order.status) {
-        const labels = { new: "NUEVO", cooking: "EN PLANCHA", ready: "LISTO", delivered: "ENTREGADO", archived: "ARCHIVADO" };
-        setFeedback(`${order.id}: ${labels[updated.status]}.`);
+      if (plan.acceptOrder) {
+        const result = await ordersRuntimeService.dispatchOrder({ sample: true });
+        current = result.workspace;
+        plan.minutesByOrder[result.order.id] = 0;
+        messages.push(`#${result.order.id} · ${text(labels.new)}`);
+      }
+      setMinutesByOrder(plan.minutesByOrder);
+      if (messages.length) {
+        setWorkspace(current);
+        setFeedback(messages.join(" / "));
       }
     },
   });
@@ -259,7 +254,7 @@ export function OrdersPanel() {
   }
 
   function handleScenario(scenario: OrderScenario): void {
-    void playback.pause();
+    if (scenario !== "live" && scenario !== "rush") void playback.pause();
     void applyWorkspace(() => ordersRuntimeService.triggerScenario({ scenario }), `Escenario activo: ${scenario}.`);
   }
 
@@ -356,10 +351,10 @@ export function OrdersPanel() {
         <div className={`${styles.kitchenPanel} ${mobileView === "client" ? styles.mobileHidden : ""}`}>
           <div className={styles.kitchenHeader}><div><div className={styles.panelEyebrow}><span>{text("{ COCINA }")}</span><strong>KITCHEN DISPLAY SYSTEM (KDS)</strong></div><p>{text("ESTACIÓN ACTIVA:")}{" "}<b>{text("LINEA CENTRAL // BRUTAL_GRILL")}</b></p></div><div className={styles.kitchenTools}><div><button className={styles.controlActive} type="button">{text("TODAS")}</button><button type="button">{text("PARRILLA")}</button><button type="button">{text("ENSAMBLE")}</button></div><span>{text("♧ ALERTAS: ON")}</span></div></div>
           <div className={styles.kdsBoard}>
-            <section className={styles.kdsColumn}><header><b><i aria-hidden="true" />{text("{ NUEVO }")}</b><span>{countLabel(newOrders.length)}</span></header><div>{newOrders.map((order) => <OrderCard key={order.id} onAdvance={handleAdvance} onDeliver={handleDeliver} order={order} />)}</div></section>
-            <section className={styles.kdsColumn}><header><b><i aria-hidden="true" />{text("{ EN PLANCHA }")}</b><span>{countLabel(cookingOrders.length)}</span></header><div>{cookingOrders.map((order) => <OrderCard key={order.id} onAdvance={handleAdvance} onDeliver={handleDeliver} order={order} />)}</div></section>
-            <section className={styles.kdsColumn}><header><b><i aria-hidden="true" />{text("{ LISTO RECOGIDA }")}</b><span>{countLabel(readyOrders.length)}</span></header><div>{readyOrders.map((order) => <OrderCard key={order.id} onAdvance={handleAdvance} onDeliver={handleDeliver} order={order} />)}</div></section>
-            <section className={styles.kdsColumn}><header><b><i aria-hidden="true" />{text("{ ENTREGADO }")}</b><span>{countLabel(deliveredOrders.length)}</span></header><div>{deliveredOrders.map((order) => <OrderCard key={order.id} onAdvance={handleAdvance} onDeliver={handleDeliver} order={order} />)}</div></section>
+            <section className={styles.kdsColumn}><header><b><i aria-hidden="true" />{text("{ NUEVO }")}</b><span>{countLabel(newOrders.length)}</span></header><div>{newOrders.map((order) => <OrderCard key={order.id} onAdvance={handleAdvance} onDeliver={handleDeliver} order={order} elapsedMinutes={minutesByOrder[order.id]} />)}</div></section>
+            <section className={styles.kdsColumn}><header><b><i aria-hidden="true" />{text("{ EN PLANCHA }")}</b><span>{countLabel(cookingOrders.length)}</span></header><div>{cookingOrders.map((order) => <OrderCard key={order.id} onAdvance={handleAdvance} onDeliver={handleDeliver} order={order} elapsedMinutes={minutesByOrder[order.id]} />)}</div></section>
+            <section className={styles.kdsColumn}><header><b><i aria-hidden="true" />{text("{ LISTO RECOGIDA }")}</b><span>{countLabel(readyOrders.length)}</span></header><div>{readyOrders.map((order) => <OrderCard key={order.id} onAdvance={handleAdvance} onDeliver={handleDeliver} order={order} elapsedMinutes={minutesByOrder[order.id]} />)}</div></section>
+            <section className={styles.kdsColumn}><header><b><i aria-hidden="true" />{text("{ ENTREGADO }")}</b><span>{countLabel(deliveredOrders.length)}</span></header><div>{deliveredOrders.map((order) => <OrderCard key={order.id} onAdvance={handleAdvance} onDeliver={handleDeliver} order={order} elapsedMinutes={minutesByOrder[order.id]} />)}</div></section>
           </div>
           <div className={styles.kitchenFooter}><span>▣ KDS ENGINE V3.4 // DUPLEX BUS: 100% HEALTH</span><span>QUEUE CAPACITY: <b>{countLabel(workspace.orders.length)} / 20 SLOTS</b></span></div>
         </div>

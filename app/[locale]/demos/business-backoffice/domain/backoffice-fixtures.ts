@@ -30,14 +30,14 @@ const FEBRUARY_REVENUE: RevenuePoint[] = [
   { label: "S1 (01-07 FEB)", currentCents: 842000, previousCents: 698000 },
   { label: "S2 (08-14 FEB)", currentCents: 1098000, previousCents: 912000 },
   { label: "S3 (15-21 FEB)", currentCents: 1200000, previousCents: 1045000 },
-  { label: "S4 (22-28 FEB)", currentCents: 1689000, previousCents: 1395000 },
+  { label: "S4 (22-28 FEB)", currentCents: 1689000, previousCents: 1290000 },
 ];
 
 const JANUARY_REVENUE: RevenuePoint[] = [
   { label: "S1 (01-07 ENE)", currentCents: 698000, previousCents: 0 },
   { label: "S2 (08-14 ENE)", currentCents: 912000, previousCents: 0 },
   { label: "S3 (15-21 ENE)", currentCents: 1045000, previousCents: 0 },
-  { label: "S4 (22-31 ENE)", currentCents: 1395000, previousCents: 0 },
+  { label: "S4 (22-31 ENE)", currentCents: 1290000, previousCents: 0 },
 ];
 
 const ORDERS: BackofficeOrder[] = [

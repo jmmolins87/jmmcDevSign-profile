@@ -305,9 +305,12 @@ export function QualificationPanel() {
   const playback = useDemoPlayback({
     continuous: true,
     steps: [
-      { id: "arrival", label: text("Recibir un lead"), durationMs: 2700 },
-      { id: "qualify", label: text("Cualificar el expediente"), durationMs: 2800 },
-      { id: "complete", label: locale === "en" ? "Move to Completed" : "Pasar a Completados", durationMs: 3200 },
+      { id: "arrival-first", label: text("Recibir un lead"), durationMs: 3_500 },
+      { id: "arrival-second", label: text("Recibir un lead"), durationMs: 6_000 },
+      { id: "qualify-first", label: text("Cualificar el expediente"), durationMs: 4_000 },
+      { id: "complete-first", label: locale === "en" ? "Move to Completed" : "Pasar a Completados", durationMs: 5_000 },
+      { id: "qualify-second", label: text("Cualificar el expediente"), durationMs: 6_000 },
+      { id: "complete-second", label: locale === "en" ? "Move to Completed" : "Pasar a Completados", durationMs: 7_000 },
     ],
     async onReset() {
       setWorkspace(await qualificationRepository.resetWorkspace());
@@ -315,14 +318,15 @@ export function QualificationPanel() {
       setDialog(null);
       setFeedback("Núcleo determinista activo. Workspace mock preparado.");
     },
-    async onStep(step) {
+    async onStep(stepId) {
+      const step = stepId.startsWith("arrival") ? "arrival" : stepId.startsWith("qualify") ? "qualify" : "complete";
       const { workspace: next, lead } = await qualificationRuntimeService.advanceSampleLead(step);
       setWorkspace(next);
       if (!lead) return;
       const messages = locale === "en"
         ? { arrival: "New lead received", qualify: "Lead evaluated", complete: "Moved to Completed" }
         : { arrival: "Nuevo lead recibido", qualify: "Lead evaluado", complete: "Lead enviado a Completados" };
-      const message = messages[step as keyof typeof messages];
+      const message = messages[step];
       setFeedback(`${lead.name} · ${message}${step === "qualify" ? ` · ${lead.score}/100` : ""}`);
     },
   });

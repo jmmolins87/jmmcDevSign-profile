@@ -16,8 +16,8 @@ const copy = {
     stepCount: (step: number, total: number) => `Paso ${step} de ${total}`,
     failed: "La reproducción se ha detenido. Reinicia para recuperar el escenario.",
     continuous: "Simulación en directo",
-    liveOrders: "Sigue el pedido resaltado por la cocina. Pausa para tomar el control o envía un pedido desde la vista Cliente.",
-    liveLeads: "Observa cómo llega un contacto, se evalúa y pasa a Completados. Pausa para revisar un expediente a tu ritmo.",
+    liveOrders: "Turno simulado con tiempo acelerado. Las comandas se solapan, esperan una plancha libre y salen según el tamaño del pedido y el tipo de entrega.",
+    liveLeads: "Las consultas entran por varios canales y se evalúan en paralelo. Pausa para revisar un expediente a tu ritmo.",
     guides: {
       agent: "Conecta las fuentes del agente, prueba una conversación y revisa su respuesta.",
       workflow: "Sigue un lead de prueba desde su entrada hasta la notificación final.",
@@ -33,8 +33,8 @@ const copy = {
     stepCount: (step: number, total: number) => `Step ${step} of ${total}`,
     failed: "Playback stopped. Reset to recover the scenario.",
     continuous: "Live simulation",
-    liveOrders: "Follow the highlighted order through the kitchen. Pause to take control or send an order from the Customer view.",
-    liveLeads: "Watch a contact arrive, get evaluated and move to Completed. Pause to review a lead at your own pace.",
+    liveOrders: "A kitchen shift in accelerated time. Orders overlap, wait for a free grill and leave according to size and pickup type.",
+    liveLeads: "Enquiries arrive from different channels and overlap as they are evaluated. Pause to review a lead at your own pace.",
     guides: {
       agent: "Connect the agent’s sources, try a conversation and review its response.",
       workflow: "Follow a sample lead from intake to the final notification.",
@@ -86,9 +86,9 @@ export function DemoPlaybackControls({ playback, guide }: DemoPlaybackControlsPr
       <div className="grid gap-space-xs">
         <div aria-live="polite" className="flex flex-wrap justify-between gap-space-xs text-body-sm text-on-surface-variant">
           <span>{stepLabel}</span>
-          <span className="font-mono text-mono-code tabular-nums">{text.stepCount(state.currentStep + 1, playback.steps.length)}</span>
+          {playback.continuous ? null : <span className="font-mono text-mono-code tabular-nums">{text.stepCount(state.currentStep + 1, playback.steps.length)}</span>}
         </div>
-        <progress aria-label={text.progress} className={styles.progress} max={100} value={state.progress} />
+        {playback.continuous ? null : <progress aria-label={text.progress} className={styles.progress} max={100} value={state.progress} />}
       </div>
       {error ? <p className="text-body-sm text-error" role="alert">{text.failed} {error}</p> : null}
     </section>

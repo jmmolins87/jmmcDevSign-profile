@@ -42,6 +42,7 @@ export type OrderItem = {
 
 export type BackofficeOrder = {
   id: string;
+  sampleSale?: true;
   customerId: string;
   customerName: string;
   company: string;

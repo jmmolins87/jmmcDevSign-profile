@@ -125,7 +125,7 @@ describe("orders realtime runtime", () => {
     const workspace = await repository.getWorkspace();
     expect(workspace).toMatchObject({ connectionState: "connected", scenario: "rush", streamPaused: true });
     expect(workspace.events).not.toEqual(expect.arrayContaining([
-      expect.objectContaining({ type: "RUSH", message: "queue:burst warning: kitchen load 85%" }),
+      expect.objectContaining({ type: "RUSH" }),
     ]));
 
     await runtime.toggleStreamPause();
@@ -136,13 +136,13 @@ describe("orders realtime runtime", () => {
       expect.objectContaining({
         id: "scenario-rush-queue-burst",
         type: "RUSH",
-        message: "queue:burst warning: kitchen load 85%",
+        message: "queue: one new ticket per simulated minute",
         latency: "28ms",
       }),
       expect.objectContaining({
         id: "scenario-rush",
         type: "SCENARIO",
-        message: 'LOAD_SCENARIO: "03. COCINA EN HORA PUNTA // 14 TICKETS SIMULADOS"',
+        message: 'LOAD_SCENARIO: "03. COCINA EN HORA PUNTA // AUMENTAN LAS LLEGADAS"',
         latency: "12ms",
       }),
     ]);

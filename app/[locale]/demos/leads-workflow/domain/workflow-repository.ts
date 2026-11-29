@@ -182,6 +182,11 @@ export function createWorkflowRepository(options: WorkflowRepositoryOptions = {}
     async appendEvent(event) {
       hydrate();
       snapshot.events.push(cloneEvent(event));
+      if (event.id.startsWith("event-playback-")) {
+        const playbackEvents = snapshot.events.filter((entry) => entry.id.startsWith("event-playback-"));
+        const oldest = playbackEvents[0];
+        if (playbackEvents.length > 120) snapshot.events = snapshot.events.filter((entry) => entry.id !== oldest.id);
+      }
       persist();
       return cloneEvent(event);
     },

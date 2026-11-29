@@ -29,7 +29,7 @@ const copy = {
         title: "Guía del flujo de leads",
         description: "Sigue un contacto de prueba desde que entra al flujo hasta que se envía su notificación simulada.",
         steps: [
-          "Pulsa Simular disparo para enviar un evento al primer nodo.",
+          "Observa el primer evento automático o pulsa Simular disparo para repetir el recorrido.",
           "Sigue los nodos para ver cómo se evalúa el contacto y adónde se envía.",
           "Abre el registro para revisar el resultado de cada paso. Prueba el enrutamiento crítico para ver cómo se informa un fallo.",
         ],
@@ -47,7 +47,7 @@ const copy = {
         title: "Guía de pedidos en tiempo real",
         description: "Envía un pedido de prueba y sigue los cambios que ven el cliente y la cocina.",
         steps: [
-          "Sigue el pedido resaltado desde Nuevo hasta Entregado.",
+          "Sigue varias comandas desde Nuevo hasta Entregado. Cada minuto de cocina equivale a cuatro segundos.",
           "Pausa la simulación para moverlo a mano, o ve a Cliente, ajusta el carrito y envía tu propio pedido.",
           "Consulta el registro de eventos para ver cuándo se produjo cada cambio de estado.",
         ],
@@ -56,7 +56,7 @@ const copy = {
         title: "Guía de gestión empresarial",
         description: "Explora cómo cambia la operación al gestionar pedidos, facturas e inventario.",
         steps: [
-          "Selecciona una empresa para ver cómo se actualizan sus cotizaciones.",
+          "Observa cómo cada cobro simulado suma al total de ventas y mueve la gráfica de ingresos.",
           "Pulsa Ver en un pedido para abrir el expediente del cliente y consultar su historial.",
           "Prueba los roles Admin, Editor y Lector para ver qué acciones tiene disponibles cada uno.",
         ],
@@ -83,7 +83,7 @@ const copy = {
         title: "Lead workflow guide",
         description: "Follow a sample lead from intake to its simulated notification.",
         steps: [
-          "Select Simulate trigger to send an event to the first node.",
+          "Watch the first automatic event, or select Simulate trigger to replay it.",
           "Follow the nodes to see how the lead is evaluated and routed.",
           "Open the registry to review each result. Try critical routing to see how a failure is reported.",
         ],
@@ -101,7 +101,7 @@ const copy = {
         title: "Real-time orders guide",
         description: "Submit a sample order and follow the updates the customer and kitchen see.",
         steps: [
-          "Follow the highlighted order from New to Delivered.",
+          "Follow several orders from New to Delivered. Each kitchen minute takes four seconds.",
           "Pause to move it manually, or go to Customer, adjust the cart and send your own order.",
           "Check the event log to see when each status changed.",
         ],
@@ -110,7 +110,7 @@ const copy = {
         title: "Business backoffice guide",
         description: "Explore how managing orders, invoices, and inventory affects the operation.",
         steps: [
-          "Select a company to see its stock prices update.",
+          "Watch each simulated payment add to sales and update the revenue chart.",
           "Select View on an order to open its customer record and review the history.",
           "Try the Admin, Editor, and Reader roles to see which actions each one can take.",
         ],

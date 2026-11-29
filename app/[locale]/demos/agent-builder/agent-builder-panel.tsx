@@ -3,7 +3,7 @@
 import { useAgentBuilderText } from "./agent-builder-copy";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import {
   Badge,
@@ -21,6 +21,7 @@ import { useLocale } from "@/app/lib/locale-context";
 import {
   AGENT_CONFIG_FIXTURE,
   AGENT_PERSONALITY_PRESETS,
+  createAgentPreviewMessages,
   AGENT_QUICK_PROMPT_FIXTURES,
   agentBuilderRepository,
   agentRuntimeService,
@@ -108,8 +109,8 @@ function MessageCard({ message }: { message: AgentRuntimeSnapshot["messages"][nu
       <div className={cn("max-w-3xl text-body-md leading-relaxed", isAgent ? "text-primary" : "bg-surface-container px-space-md py-space-lg text-on-surface") }>
         <p>{isAgent ? t(message.content) : message.content}</p>
       </div>
-      {isAgent ? (
-        <p className="font-mono text-mono-code text-on-surface-variant">{message.tokenUsage ?? 0} tokens</p>
+      {isAgent && message.tokenUsage !== undefined ? (
+        <p className="font-mono text-mono-code text-on-surface-variant">{message.tokenUsage} tokens</p>
       ) : null}
     </article>
   );
@@ -134,6 +135,8 @@ export function AgentBuilderPanel() {
   const [sourceType, setSourceType] = useState<AgentSourceType>("FILE");
   const [sourceReference, setSourceReference] = useState("");
   const [sourceError, setSourceError] = useState("");
+  const [previewEnabled, setPreviewEnabled] = useState(true);
+  const automaticPreview = useRef(true);
 
   useEffect(() => {
     let active = true;
@@ -158,6 +161,7 @@ export function AgentBuilderPanel() {
   const currentState = runtime.state;
   const currentStatus = stateStatus[currentState];
   const playback = useDemoPlayback({
+    autoStartAfterMs: previewEnabled ? 4_000 : undefined,
     steps: [
       { id: "sources", label: locale === "en" ? "Connect local knowledge" : "Conectar conocimiento local", durationMs: 900 },
       { id: "inference", label: locale === "en" ? "Generate mock response" : "Generar respuesta mock", durationMs: 900 },
@@ -165,6 +169,8 @@ export function AgentBuilderPanel() {
       { id: "deploy", label: locale === "en" ? "Deploy locally" : "Desplegar localmente", durationMs: 900 },
     ],
     onReset: async () => {
+      automaticPreview.current = false;
+      setPreviewEnabled(false);
       setAgent(await agentBuilderRepository.reset(AGENT_CONFIG_FIXTURE.id));
       setRuntime(await agentRuntimeService.resetPlayback(AGENT_CONFIG_FIXTURE.id));
       setValidationErrors({});
@@ -172,6 +178,22 @@ export function AgentBuilderPanel() {
       setFeedback(locale === "en" ? "Mock workspace restored. Ready to play." : "Workspace mock restaurado. Listo para reproducir.");
     },
     onStep: async (stepId) => {
+      if (automaticPreview.current) {
+        if (stepId === "sources") {
+          setFeedback(locale === "en" ? "Sample case: investigate a slow order service." : "Caso de prueba: diagnosticar un servicio de pedidos lento.");
+        } else if (stepId === "inference") {
+          setRuntime((current) => ({ ...current, state: "typing" }));
+        } else if (stepId === "response") {
+          setRuntime((current) => ({
+            ...current,
+            state: agent.runtimeState,
+            messages: [...current.messages, ...createAgentPreviewMessages(locale, agent.sources)],
+          }));
+        } else {
+          setFeedback(locale === "en" ? "Sample answer ready. Open Try it to inspect it or ask your own question." : "Respuesta de ejemplo lista. Abre Probarlo para verla o hacer tu propia pregunta.");
+        }
+        return;
+      }
       if (stepId === "sources") {
         const updated = await agentBuilderRepository.update(AGENT_CONFIG_FIXTURE.id, { connectors: AGENT_CONFIG_FIXTURE.connectors.map((connector) => ({ ...connector, enabled: true })) });
         setAgent(updated);
@@ -190,6 +212,13 @@ export function AgentBuilderPanel() {
       }
     },
   });
+
+  function takeControl() {
+    setPreviewEnabled(false);
+    if (!automaticPreview.current) return;
+    void playback.pause();
+    setRuntime((current) => current.state === "typing" ? { ...current, state: agent.runtimeState } : current);
+  }
 
   function focusFirstError(errors: AgentValidationErrors): void {
     const firstField = Object.keys(errors)[0];
@@ -212,6 +241,7 @@ export function AgentBuilderPanel() {
   }
 
   function saveAgentPatch(patch: Partial<AgentConfig>): void {
+    takeControl();
     setAgent((current) => ({ ...current, ...patch }));
     setValidationErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !(key in patch))));
     setSyncStatus("pending");
@@ -273,6 +303,7 @@ export function AgentBuilderPanel() {
   }
 
   async function handleDeploy(): Promise<void> {
+    takeControl();
     if (!validateConfiguration()) return;
 
     try {
@@ -294,6 +325,7 @@ export function AgentBuilderPanel() {
   }
 
   async function handleStateChange(state: AgentRuntimeState): Promise<void> {
+    takeControl();
     const nextRuntime = await agentRuntimeService.setState(agent.id, state);
     setRuntime(nextRuntime);
     setAgent((current) => ({ ...current, runtimeState: state }));
@@ -301,6 +333,7 @@ export function AgentBuilderPanel() {
   }
 
   async function handleRunPrompt(nextPrompt = prompt): Promise<void> {
+    takeControl();
     const cleanPrompt = nextPrompt.trim();
     if (isPromptRunning) return;
     if (!cleanPrompt) {
@@ -326,6 +359,7 @@ export function AgentBuilderPanel() {
   }
 
   async function handleResetConversation(): Promise<void> {
+    takeControl();
     const nextRuntime = await agentRuntimeService.resetConversation(agent.id);
     setRuntime(nextRuntime);
     setFeedback("Conversación reiniciada. La configuración del agente permanece intacta.");
@@ -576,7 +610,7 @@ export function AgentBuilderPanel() {
                 <InputField
                   id="agent-prompt-input"
                   label={t("Prompt de prueba")}
-                  onChange={(event) => setPrompt(event.target.value)}
+                  onChange={(event) => { takeControl(); setPrompt(event.target.value); }}
                   placeholder={t("Escribe una instrucción técnica para probar al agente...")}
                   value={prompt}
                 />

@@ -32,6 +32,21 @@ function withToast(workspace: BackofficeWorkspace, toast: string): BackofficeWor
   return { ...workspace, toast };
 }
 
+function restoreRevenueSeries(workspace: BackofficeWorkspace): BackofficeWorkspace {
+  // Version 1 stored changes to sales KPIs separately from the chart.
+  for (const period of ["feb-2025", "jan-2025"] as const) {
+    const recorded = workspace.metrics[period].find((metric) => metric.id === "revenue")?.value;
+    const total = Math.round(Number.parseFloat((recorded ?? "").replace(/[^0-9,]/g, "").replace(",", ".")) * 100);
+    if (!Number.isFinite(total)) continue;
+    const points = workspace.revenueSeries[period];
+    const last = points.at(-1);
+    if (!last) continue;
+    const earlier = points.slice(0, -1).reduce((sum, point) => sum + point.currentCents, 0);
+    if (total >= earlier) last.currentCents = total - earlier;
+  }
+  return workspace;
+}
+
 export function createBackofficeRepository(storage: BackofficeStorage | null = resolveBrowserStorage()): BackofficeRepository {
   let workspace: BackofficeWorkspace | null = null;
   let loaded = false;
@@ -69,7 +84,7 @@ export function createBackofficeRepository(storage: BackofficeStorage | null = r
         return workspace;
       }
 
-      workspace = cloneWorkspace(parsed);
+      workspace = restoreRevenueSeries(cloneWorkspace(parsed));
       return workspace;
     } catch {
       workspace = withToast(createBackofficeWorkspace(), SNAPSHOT_FALLBACK_MESSAGE);
@@ -149,17 +164,8 @@ export function createBackofficeRepository(storage: BackofficeStorage | null = r
     },
 
     async resetWorkspace(): Promise<BackofficeWorkspace> {
-      workspace = null;
-      loaded = false;
-      const next = load();
-      if (storage) {
-        try {
-          storage.setItem(BACKOFFICE_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          workspace = withToast(next, STORAGE_FALLBACK_MESSAGE);
-        }
-      }
-      return cloneWorkspace(workspace ?? next);
+      loaded = true;
+      return cloneWorkspace(commit(createBackofficeWorkspace()));
     },
   };
 }
