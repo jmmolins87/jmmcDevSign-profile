@@ -45,6 +45,7 @@ describe("AgentBuilderPanel", () => {
     const user = userEvent.setup();
     render(<AgentBuilderPanel />);
 
+    await user.click(screen.getByText("Ajustes avanzados", { exact: true }));
     await user.clear(screen.getByLabelText(/Identificador de agente \(slug\)/u));
     await user.click(screen.getByRole("button", { name: /VALIDAR SCHEMA/u }));
 

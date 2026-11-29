@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/embed-widget-symbol-overview.js", (route) => route.abort());
+});
+
 const scenarios = [
   { slug: "agent-builder", firstStepMs: 900, remainingStepsMs: [900, 900, 900], expectedFirstProgress: 25 },
-  { slug: "lead-qualification", firstStepMs: 1000, remainingStepsMs: [1200, 1200, 1200, 1200], expectedFirstProgress: 20 },
-  { slug: "orders-realtime", firstStepMs: 1000, remainingStepsMs: [1200, 1200, 1200, 1200, 1200, 1200, 1200], expectedFirstProgress: 13 },
   { slug: "business-backoffice", firstStepMs: 1000, remainingStepsMs: [1200, 1200, 1200, 1200, 1200], expectedFirstProgress: 17 },
 ] as const;
 
@@ -26,6 +28,36 @@ for (const scenario of [...scenarios, { slug: "leads-workflow", expectedFirstPro
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });
 }
+
+test("orders start automatically and the same ticket moves between kitchen columns", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/es/demos/orders-realtime");
+
+  const pause = page.getByRole("button", { name: "Pausar demo", exact: true });
+  await expect(pause).toBeVisible();
+  const ticket = page.locator("article[data-sample-order]").filter({ hasText: "#SIM-843" });
+  await expect(ticket.getByRole("button", { name: "A PLANCHA →" })).toBeVisible();
+
+  await pause.press("Enter");
+  await expect(ticket.getByRole("button", { name: "A PLANCHA →" })).toBeVisible();
+  await page.getByRole("button", { name: "Reanudar demo", exact: true }).press("Enter");
+  await expect(ticket.getByRole("button", { name: "MARCAR LISTO →" })).toBeVisible();
+  await expect(ticket.getByRole("button", { name: "ENTREGAR ✓" })).toBeVisible();
+  await expect(ticket.getByRole("button", { name: "ARCHIVAR" })).toBeVisible();
+  await expect(ticket).toHaveCount(0);
+  await expect(page.locator("article[data-sample-order]")).toContainText("#SIM-844");
+});
+
+test("leads arrive, are scored and leave the inbox without pressing play", async ({ page }) => {
+  await page.goto("/es/demos/lead-qualification");
+  await expect(page.getByRole("button", { name: "Pausar demo" })).toBeVisible();
+  const contact = page.getByRole("button", { name: /Lucía Ramos/ });
+  await expect(contact).toContainText("Pendiente de evaluación");
+  await expect(contact).toContainText("92/100");
+  await expect(contact).toHaveCount(0);
+  await expect(page.getByText("Completados (1) · Lucía Ramos")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Noah Chen/ })).toBeVisible();
+});
 
 for (const locale of ["es", "en"] as const) {
   const copy = locale === "es"

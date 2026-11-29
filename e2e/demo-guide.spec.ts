@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const demos = [
-  { slug: "agent-builder", title: "Guía del constructor de agentes", action: "Abre Probar (chat)" },
+  { slug: "agent-builder", title: "Guía del constructor de agentes", action: "Abre Probarlo" },
   { slug: "leads-workflow", title: "Guía del flujo de leads", action: "Pulsa Simular disparo" },
-  { slug: "lead-qualification", title: "Guía de cualificación de leads", action: "Inyectar lead test" },
+  { slug: "lead-qualification", title: "Guía de cualificación de leads", action: "pasa a Completados" },
   { slug: "orders-realtime", title: "Guía de pedidos en tiempo real", action: "ajusta el carrito" },
   { slug: "business-backoffice", title: "Guía de gestión empresarial", action: "abrir el expediente del cliente" },
 ] as const;

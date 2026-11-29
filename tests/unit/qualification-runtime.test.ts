@@ -3,10 +3,24 @@ import {
   createQualificationRepository,
   createQualificationRuntimeService,
   filterQualificationLeads,
+  isCompletedSampleLead,
 } from "@/app/[locale]/demos/lead-qualification/domain";
 import { describe, expect, it } from "vitest";
 
 describe("lead qualification runtime", () => {
+  it("retains a completed sample in history when a visitor updates its dispatch", async () => {
+    const repository = createQualificationRepository({ storage: null });
+    const runtime = createQualificationRuntimeService(repository);
+    await runtime.advanceSampleLead("arrival");
+    await runtime.advanceSampleLead("qualify");
+    await runtime.advanceSampleLead("complete");
+
+    await runtime.approveAction({ leadId: "lead-simulation-1" });
+    const next = await runtime.advanceSampleLead("arrival");
+    expect(next.workspace.leads.filter(isCompletedSampleLead).map((lead) => lead.id)).toEqual(["lead-simulation-1"]);
+    expect(next.lead?.id).toBe("lead-simulation-2");
+  });
+
   it("filters leads by tier and normalized name, company or score", async () => {
     const repository = createQualificationRepository({ storage: null });
     const workspace = await repository.getWorkspace();

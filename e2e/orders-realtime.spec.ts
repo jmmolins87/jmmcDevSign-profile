@@ -9,6 +9,8 @@ test.beforeEach(async ({ page }) => {
 test("exercises client dispatch, KDS transitions, connection scenarios and stream controls", async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name.includes("mobile");
   await page.goto(ordersRoute);
+  await page.getByRole("button", { name: "Pausar demo" }).click();
+  if (isMobile) await page.getByRole("tab", { name: /CLIENTE.*ORDEN/u }).click();
 
   await expect(page.getByRole("heading", { name: "Pedidos en tiempo real", level: 1 })).toBeAttached();
   await expect(page.getByRole("heading", { name: "BRUTAL BURGER", level: 2 })).toBeVisible();

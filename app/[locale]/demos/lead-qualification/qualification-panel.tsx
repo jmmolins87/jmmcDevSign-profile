@@ -15,6 +15,7 @@ import {
   qualificationRuntimeService,
   createQualificationWorkspace,
   filterQualificationLeads,
+  isCompletedSampleLead,
   type QualificationLead,
   type QualificationSimulationState,
   type QualificationTierFilter,
@@ -146,13 +147,24 @@ function KpiRail({ leads }: { leads: readonly QualificationLead[] }) {
 
 function LeadCard({ lead, onSelect, selected }: { lead: QualificationLead; onSelect: () => void; selected: boolean }) {
   const text = useQualificationText();
+  const locale = useLocale();
+  const pending = lead.sampleStage === "received";
 
   return (
-    <button aria-pressed={selected} className={`${styles.leadCard} ${selected ? styles.leadCardSelected : ""}`} onClick={onSelect} type="button">
-      <span className={styles.leadCardHeading}><span><strong>{lead.name}</strong><small>{lead.role}{" // "}{lead.company}</small></span><span className={`${styles.tierBadge} ${tierClass(lead.tier)}`}>{`{ ${text(TIER_LABELS[lead.tier])} }`}</span></span>
+    <button aria-pressed={selected} className={`${styles.leadCard} ${selected ? styles.leadCardSelected : ""}`} data-sample-lead={lead.sampleStage !== undefined || undefined} onClick={onSelect} type="button">
+      <span className={styles.leadCardHeading}>
+        <span><strong>{lead.name}</strong><small>{lead.role}{" // "}{lead.company}</small></span>
+        <span className={`${styles.tierBadge} ${pending ? "" : tierClass(lead.tier)}`}>
+          {pending ? (locale === "en" ? "New" : "Nuevo") : `{ ${text(TIER_LABELS[lead.tier])} }`}
+        </span>
+      </span>
       <span className={styles.leadCardMeta}><span><span aria-hidden="true">◈</span> {text(ORIGIN_LABELS[lead.origin])}</span><span>{lead.relativeTime}</span></span>
-      <span className={styles.scoreRow}><span>{text("Score Calificación:")}</span><strong>{lead.score}/100 <span aria-hidden="true">✦</span></strong></span>
-      <span aria-hidden="true" className={styles.scoreTrack}><span className={`${styles.scoreBar} ${scoreBarClass(lead)}`} style={{ width: `${lead.score}%` }} /></span>
+      {pending ? <span className={styles.scoreRow}>{locale === "en" ? "Waiting for evaluation" : "Pendiente de evaluación"}</span> : (
+        <>
+          <span className={styles.scoreRow}><span>{text("Score Calificación:")}</span><strong>{lead.score}/100 <span aria-hidden="true">✦</span></strong></span>
+          <span aria-hidden="true" className={styles.scoreTrack}><span className={`${styles.scoreBar} ${scoreBarClass(lead)}`} style={{ width: `${lead.score}%` }} /></span>
+        </>
+      )}
     </button>
   );
 }
@@ -163,8 +175,9 @@ function SkeletonInbox() {
   return <div aria-label={text("Cargando bandeja de leads")} className={styles.skeletonList} role="status">{["uno", "dos", "tres", "cuatro"].map((item) => <span className={styles.skeletonRow} key={item} />)}</div>;
 }
 
-function LeadInbox({ leads, mobileActive, onSearch, onSelect, onTierFilter, search, selectedLeadId, simulationState, tierFilter }: { leads: readonly QualificationLead[]; mobileActive: boolean; onSearch: (value: string) => void; onSelect: (leadId: string) => void; onTierFilter: (value: QualificationTierFilter) => void; search: string; selectedLeadId: string; simulationState: QualificationSimulationState; tierFilter: QualificationTierFilter }) {
+function LeadInbox({ leads, completed, mobileActive, onSearch, onSelect, onTierFilter, search, selectedLeadId, simulationState, tierFilter }: { leads: readonly QualificationLead[]; completed: readonly QualificationLead[]; mobileActive: boolean; onSearch: (value: string) => void; onSelect: (leadId: string) => void; onTierFilter: (value: QualificationTierFilter) => void; search: string; selectedLeadId: string; simulationState: QualificationSimulationState; tierFilter: QualificationTierFilter }) {
   const text = useQualificationText();
+  const locale = useLocale();
 
   const isEmpty = simulationState === "empty" || leads.length === 0;
   return (
@@ -177,6 +190,14 @@ function LeadInbox({ leads, mobileActive, onSearch, onSelect, onTierFilter, sear
       {simulationState === "skeleton" ? <SkeletonInbox /> : null}
       {simulationState !== "skeleton" && isEmpty ? <div className={styles.emptyState} role="status"><strong>{text(simulationState === "empty" ? "BANDEJA VACÍA" : "SIN COINCIDENCIAS")}</strong><span>{text(simulationState === "empty" ? "No hay leads pendientes en este preset mock." : "Prueba otro nombre, empresa, puntuación o tier.")}</span></div> : null}
       {simulationState !== "skeleton" && !isEmpty ? <div className={styles.leadList}>{leads.map((lead) => <LeadCard key={lead.id} lead={lead} onSelect={() => onSelect(lead.id)} selected={lead.id === selectedLeadId} />)}</div> : null}
+      {completed.length > 0 && simulationState !== "skeleton" && simulationState !== "empty" ? (
+        <details className={styles.completedLeads}>
+          <summary>{locale === "en" ? "Completed" : "Completados"} ({completed.length}) · {completed[0].name}</summary>
+          <div className={styles.leadList}>
+            {completed.map((lead) => <LeadCard key={lead.id} lead={lead} onSelect={() => onSelect(lead.id)} selected={lead.id === selectedLeadId} />)}
+          </div>
+        </details>
+      ) : null}
       <footer className={styles.columnFooter}><span>&#123; BUFFER: {leads.length} / 500 &#125;</span><span>POLLING: MOCK // 1000ms</span></footer>
     </section>
   );
@@ -274,6 +295,7 @@ function ActionDialog({ dialog, lead, onClose, onSaveOwner, onSaveResponse, onVa
 
 export function QualificationPanel() {
   const text = useQualificationText();
+  const locale = useLocale();
 
   const [workspace, setWorkspace] = useState<QualificationWorkspace>(() => createQualificationWorkspace());
   const [feedback, setFeedback] = useState("Núcleo determinista activo. Workspace mock preparado.");
@@ -281,51 +303,27 @@ export function QualificationPanel() {
   const [dialog, setDialog] = useState<DialogState>(null);
 
   const playback = useDemoPlayback({
+    continuous: true,
     steps: [
-      { id: "inbox", label: text("Revisar la bandeja"), durationMs: 1000 },
-      { id: "inject", label: text("Recibir un lead"), durationMs: 1200 },
-      { id: "review", label: text("Cualificar el expediente"), durationMs: 1200 },
-      { id: "approve", label: text("Aprobar el despacho"), durationMs: 1200 },
-      { id: "sequence", label: text("Activar seguimiento"), durationMs: 1200 },
+      { id: "arrival", label: text("Recibir un lead"), durationMs: 2700 },
+      { id: "qualify", label: text("Cualificar el expediente"), durationMs: 2800 },
+      { id: "complete", label: locale === "en" ? "Move to Completed" : "Pasar a Completados", durationMs: 3200 },
     ],
     async onReset() {
-      try {
       setWorkspace(await qualificationRepository.resetWorkspace());
       setMobileView("inbox");
       setDialog(null);
       setFeedback("Núcleo determinista activo. Workspace mock preparado.");
-    
-      } catch (error: unknown) {
-        throw new Error(text(error instanceof Error ? error.message : "La operación mock no pudo completarse."));
-      }
     },
     async onStep(step) {
-      try {
-      if (step === "inbox") {
-        setWorkspace(await qualificationRuntimeService.setSimulationState({ state: "standard" }));
-      } else if (step === "inject") {
-        const result = await qualificationRuntimeService.injectTestLead();
-        setWorkspace(result.workspace);
-        setFeedback("NUEVO LEAD ENTRANTE: Victor Kline (CTO // NexaPay) - Score 94/100 ✦");
-      } else if (step === "review") {
-        setWorkspace(await qualificationRuntimeService.selectLead({ leadId: "lead-victor-kline" }));
-        setMobileView("detail");
-      } else if (step === "approve") {
-        await qualificationRuntimeService.approveAction({ leadId: "lead-victor-kline" });
-        setWorkspace(await qualificationRepository.getWorkspace());
-        setFeedback("Despacho mock aprobado para Victor Kline.");
-      } else {
-        const next = await qualificationRepository.getWorkspace();
-        const lead = next.leads.find((item) => item.id === "lead-victor-kline");
-        if (lead?.sequenceState !== "running") await qualificationRuntimeService.toggleSequence({ leadId: "lead-victor-kline" });
-        setWorkspace(await qualificationRepository.getWorkspace());
-        setMobileView("sequence");
-        setFeedback("Seguimiento activo. Recorrido de cualificación completado.");
-      }
-    
-      } catch (error: unknown) {
-        throw new Error(text(error instanceof Error ? error.message : "La operación mock no pudo completarse."));
-      }
+      const { workspace: next, lead } = await qualificationRuntimeService.advanceSampleLead(step);
+      setWorkspace(next);
+      if (!lead) return;
+      const messages = locale === "en"
+        ? { arrival: "New lead received", qualify: "Lead evaluated", complete: "Moved to Completed" }
+        : { arrival: "Nuevo lead recibido", qualify: "Lead evaluado", complete: "Lead enviado a Completados" };
+      const message = messages[step as keyof typeof messages];
+      setFeedback(`${lead.name} · ${message}${step === "qualify" ? ` · ${lead.score}/100` : ""}`);
     },
   });
 
@@ -360,8 +358,9 @@ export function QualificationPanel() {
 
   const visibleLeads = useMemo(() => {
     if (workspace.simulationState === "empty" || workspace.simulationState === "skeleton") return [];
-    return filterQualificationLeads(workspace.leads, workspace);
+    return filterQualificationLeads(workspace.leads.filter((lead) => !isCompletedSampleLead(lead)), workspace);
   }, [workspace]);
+  const completedLeads = workspace.leads.filter(isCompletedSampleLead);
   const selectedLead = workspace.leads.find((lead) => lead.id === workspace.selectedLeadId);
 
   async function commitWorkspace(operation: () => Promise<QualificationWorkspace>, successMessage: string): Promise<void> {
@@ -383,15 +382,18 @@ export function QualificationPanel() {
   }
 
   function handleSelectLead(leadId: string): void {
+    void playback.pause();
     void commitWorkspace(() => qualificationRuntimeService.selectLead({ leadId }), "Expediente seleccionado. Datos mock sincronizados.");
     setMobileView("detail");
   }
 
   function handleStateChange(state: QualificationSimulationState): void {
+    void playback.pause();
     void commitWorkspace(() => qualificationRuntimeService.setSimulationState({ state }), `Preset activo: ${statusLabel(state)}.`);
   }
 
   function handleInject(): void {
+    void playback.pause();
     void qualificationRuntimeService.injectTestLead().then((result) => { setWorkspace(result.workspace); setMobileView("detail"); setFeedback("NUEVO LEAD ENTRANTE: Victor Kline (CTO // NexaPay) - Score 94/100 ✦"); }).catch((error: unknown) => setFeedback(errorMessage(error)));
   }
 
@@ -434,7 +436,7 @@ export function QualificationPanel() {
       <MobileTabs activeView={mobileView} onChange={setMobileView} />
       <h1 className="sr-only" id="qualification-page-title">{text("Cualificación de leads")}</h1>
       <div className={styles.workspace}>
-        <LeadInbox leads={visibleLeads} mobileActive={mobileView === "inbox"} onSearch={handleSearch} onSelect={handleSelectLead} onTierFilter={handleTierFilter} search={workspace.search} selectedLeadId={workspace.selectedLeadId} simulationState={workspace.simulationState} tierFilter={workspace.tierFilter} />
+        <LeadInbox leads={visibleLeads} completed={completedLeads} mobileActive={mobileView === "inbox"} onSearch={handleSearch} onSelect={handleSelectLead} onTierFilter={handleTierFilter} search={workspace.search} selectedLeadId={workspace.selectedLeadId} simulationState={workspace.simulationState} tierFilter={workspace.tierFilter} />
         <LeadDetail lead={selectedLead} mobileActive={mobileView === "detail"} onApprove={handleApprove} onEditResponse={() => selectedLead && setDialog({ kind: "response", value: selectedLead.responseDraft, error: "" })} onReassign={() => selectedLead && setDialog({ kind: "owner", value: selectedLead.owner, error: "" })} />
         <SequencePanel lead={selectedLead} mobileActive={mobileView === "sequence"} onToggle={handleToggleSequence} />
       </div>

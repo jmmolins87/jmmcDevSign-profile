@@ -106,3 +106,49 @@
 @media (max-width: 63.999rem) { .workspaceGrid { display: block; } .sidebar { min-height: auto; } .brandBlock { padding: .8rem 1rem; } .sideNav { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sideNav a { padding: .55rem .7rem; } }
 @media (max-width: 47.999rem) { .simulatorBar, .controlRibbon, .readerBanner, .panel { padding-inline: .75rem; } .simulatorBar, .controlRibbon { align-items: stretch; flex-direction: column; } .roleControls { justify-content: flex-start; } .kpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpiCard { border-bottom: 1px solid var(--line); padding: .85rem; } .kpiCard:nth-child(2) { border-right: 0; } .kpiCard:nth-child(n+3) { border-bottom: 0; } .kpiCard strong { font-size: 1.7rem; } .periodField { min-height: 2.35rem; } .lowerGrid { display: block; } .lowerGrid .panel:first-child { border-right: 0; } .manualForm { grid-template-columns: repeat(2, minmax(0, 1fr)); } .listRow, .stockRow { grid-template-columns: 1fr auto; } .listRow > b, .stockRow > b { justify-self: end; } .stockMeter { grid-column: 1 / -1; } .auditRow { grid-template-columns: 4rem 1fr; } .auditRow p { grid-column: 1 / -1; } .chartLabels { align-items: flex-start; flex-direction: column; } .skeletonShell { grid-template-columns: 1fr; padding: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .backoffice *, .backoffice *::before, .backoffice *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+.marketFrame {
+  display: grid;
+  min-width: 0;
+  height: clamp(20rem, 44vw, 26rem);
+}
+
+.marketMount,
+.marketFallback {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.marketFrame:not([data-market-status="ready"]) .marketMount {
+  visibility: hidden;
+}
+
+.marketWidget,
+.marketWidget > div {
+  height: 100%;
+  width: 100%;
+}
+
+.marketFallback {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .75rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+.marketFooter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  padding: .375rem .75rem;
+}
+
+.marketAttribution {
+  font-size: .8125rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}

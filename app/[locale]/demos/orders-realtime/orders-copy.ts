@@ -5,6 +5,8 @@ import { translateDemoText } from "@/app/lib/demo-text";
 import type { Locale } from "@/app/lib/i18n";
 
 const english = {
+  "Archivar pedido entregado": "Archive delivered order",
+  "ARCHIVADO": "ARCHIVED",
   "TOTAL TICKET:": "TICKET TOTAL:",
   "← VOLVER A LAS DEMOS": "← BACK TO DEMOS",
   "Estado de conexión": "Connection status",

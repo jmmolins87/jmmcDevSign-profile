@@ -303,3 +303,24 @@
 @media (prefers-reduced-motion: reduce) {
   .skeletonRow { animation: none; }
 }
+.completedLeads {
+  border-block-start: 1px solid var(--sys-color-outline-variant);
+}
+
+.completedLeads > summary {
+  cursor: pointer;
+  padding: .875rem 1rem;
+}
+
+.leadCard[data-sample-lead] {
+  border-color: var(--sys-color-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .leadCard[data-sample-lead] { animation: lead-arrival 380ms ease-out both; }
+}
+
+@keyframes lead-arrival {
+  from { opacity: .45; transform: translateY(-.35rem); }
+  to { opacity: 1; transform: translateY(0); }
+}

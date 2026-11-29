@@ -13,7 +13,7 @@ import type {
 export interface OrdersRepository {
   getWorkspace(): Promise<OrdersWorkspace>;
   updateWorkspace(input: Partial<OrdersWorkspace>): Promise<OrdersWorkspace>;
-  addOrder(order: MockOrder): Promise<MockOrder>;
+  addOrder(order: MockOrder, options?: { replaceArchivedSamples: boolean }): Promise<MockOrder>;
   updateOrder(id: string, input: Partial<MockOrder>): Promise<MockOrder>;
   appendEvent(event: OrderStreamEvent): Promise<OrderStreamEvent>;
   clearEvents(): Promise<OrdersWorkspace>;
@@ -42,7 +42,7 @@ export interface OrdersRealtimeTransport {
 
 export interface OrdersRuntimeService {
   updateCart(input: { item: OrderItemId; delta: number }): Promise<OrdersWorkspace>;
-  dispatchOrder(): Promise<{ workspace: OrdersWorkspace; order: MockOrder }>;
+  dispatchOrder(input?: { sample: boolean }): Promise<{ workspace: OrdersWorkspace; order: MockOrder }>;
   advanceOrder(input: { orderId: string; target: "cooking" | "ready" }): Promise<OrdersWorkspace>;
   deliverOrder(input: { orderId: string }): Promise<OrdersWorkspace>;
   simulateClientStatus(input: { status: ClientOrderStatus }): Promise<OrdersWorkspace>;

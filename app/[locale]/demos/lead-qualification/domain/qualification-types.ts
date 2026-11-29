@@ -23,6 +23,7 @@ export const QUALIFICATION_SNAPSHOT_VERSION = 1 as const;
 
 export type QualificationLead = {
   id: string;
+  sampleStage?: "received" | "qualified" | "completed";
   name: string;
   role: string;
   company: string;

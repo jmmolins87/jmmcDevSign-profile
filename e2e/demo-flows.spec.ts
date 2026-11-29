@@ -60,13 +60,17 @@ test("anonymous visitors can exercise the public demo families", async ({ page }
   await expect(page.getByText("Despacho mock aprobado para Elena Rostova.", { exact: true })).toBeVisible();
 
   await page.goto("/es/demos/orders-realtime");
+  await clickAction(page.getByRole("button", { name: "Pausar demo" }));
+  if (testInfo.project.name.includes("mobile")) {
+    await page.getByRole("tab", { name: /CLIENTE.*ORDEN/u }).click();
+  }
   await clickAction(page.getByRole("button", { name: /ENVIAR PEDIDO/ }));
   await expect(page.getByRole("status")).toHaveText("Pedido B-843 emitido: evento recibido en NUEVO.");
 
   await page.goto("/es/demos/business-backoffice");
   await expect(page.getByRole("heading", { name: "Gestión empresarial", level: 1 })).toBeVisible();
   await clickAction(page.getByRole("button", { name: "[ 03. MODO LECTOR ]" }));
-  await expect(page.getByRole("status")).toContainText("ACCESO RESTRINGIDO");
+  await expect(page.getByRole("status").filter({ hasText: "ACCESO RESTRINGIDO" })).toBeVisible();
   await clickAction(page.getByRole("button", { name: "[ 06. TABLA VACÍA ]" }));
   await expect(page.getByText("TABLA VACÍA // STREAM PAUSADO")).toBeVisible();
   await clickAction(page.getByRole("button", { name: "REINICIAR STREAM →" }));
@@ -83,4 +87,18 @@ test("leads workflow recovers a corrupt snapshot with accessible feedback", asyn
 
   await expect(page.getByRole("status")).toHaveText(/Aviso de persistencia:.*JSON inválido.*fixtures seguros/u);
   await expect(page.getByRole("heading", { name: "EN VIVO // INGESTIÓN TELEMÉTRICA" })).toBeVisible();
+});
+
+test("the agent builder guides a visitor from a template to a conversation", async ({ page }) => {
+  await page.goto("/es/demos/agent-builder");
+  await expect(page.getByLabel("Identificador de agente (slug)")).toBeHidden();
+  await page.getByRole("button", { name: "Ejecutivo / conciso" }).press("Enter");
+  await expect(page.getByLabel("Instrucción del sistema")).toHaveValue(/Resume cada decisión/);
+  await page.getByRole("button", { name: "3. Probarlo" }).press("Enter");
+  const prompt = page.getByRole("textbox", { name: "Prompt de prueba" });
+  await expect(prompt).toBeFocused();
+  await prompt.fill("¿Qué puedo probar?");
+  await prompt.press("Enter");
+  await expect(page.getByRole("log")).toContainText("Respuesta mock: se procesó «¿Qué puedo probar?»");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

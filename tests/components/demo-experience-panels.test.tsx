@@ -42,41 +42,49 @@ describe("demo experience regressions", () => {
     expect(screen.getByRole("button", { name: /Elena Rostova.*VP Tech/ })).toBeInTheDocument();
   });
 
-  it("plays qualification through dispatch and follow-up and restores the fixture on reset", async () => {
+  it("moves a sample from the inbox to Completed and receives another automatically", async () => {
     vi.useFakeTimers();
     await act(async () => { render(<QualificationPanel />); });
-    await clickPlayback("Iniciar demo");
-    await tick(5800);
-    expect(screen.getByRole("progressbar", { name: "Progreso de reproducción" })).toHaveValue(100);
+    await tick(2700);
+    expect(screen.getByRole("button", { name: /Lucía Ramos.*Pendiente de evaluación/ })).toBeVisible();
+    await tick(2800);
+    expect(screen.getByRole("button", { name: /Lucía Ramos.*92\/100/ })).toBeVisible();
+    await tick(3200);
+    expect(screen.getByText("Completados (1) · Lucía Ramos")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Lucía Ramos.*92\/100/ }).closest("details")).toContainElement(
+      screen.getByText("Completados (1) · Lucía Ramos"),
+    );
     expect((await qualificationRepository.getWorkspace()).events.map((event) => event.type)).toContain("dispatch");
+    await tick(2700);
+    expect(screen.getByRole("button", { name: /Noah Chen.*Pendiente de evaluación/ })).toBeVisible();
     await clickPlayback("Reiniciar demo");
-    expect((await qualificationRepository.getWorkspace()).leads.some((lead) => lead.id === "lead-victor-kline")).toBe(false);
+    expect(screen.queryByText("Completados (1) · Lucía Ramos")).not.toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Progreso de reproducción" })).toHaveValue(0);
   });
 
   it("introduces and progresses orders while pause blocks all automatic mutations", async () => {
     vi.useFakeTimers();
     await act(async () => { render(<OrdersPanel />); });
-    await clickPlayback("Iniciar demo");
-    await tick(1000);
-    expect((await ordersRepository.getWorkspace()).orders.find((order) => order.id === "B-843")?.status).toBe("new");
+    await tick(2600);
+    expect((await ordersRepository.getWorkspace()).orders.find((order) => order.id === "SIM-843")?.status).toBe("new");
     await clickPlayback("Pausar demo");
     const paused = await ordersRepository.getWorkspace();
     await tick(10000);
     expect(await ordersRepository.getWorkspace()).toEqual(paused);
     await clickPlayback("Reanudar demo");
-    await tick(1200);
-    expect((await ordersRepository.getWorkspace()).orders.find((order) => order.id === "B-843")?.status).toBe("cooking");
-    await tick(1200);
-    expect((await ordersRepository.getWorkspace()).orders.find((order) => order.id === "B-843")?.status).toBe("ready");
-    await tick(1200);
-    expect((await ordersRepository.getWorkspace()).orders.find((order) => order.id === "B-843")?.status).toBe("delivered");
-    await tick(4800);
+    await tick(2400);
+    expect((await ordersRepository.getWorkspace()).orders.find((order) => order.id === "SIM-843")?.status).toBe("cooking");
+    await tick(2400);
+    expect((await ordersRepository.getWorkspace()).orders.find((order) => order.id === "SIM-843")?.status).toBe("ready");
+    await tick(2400);
+    expect((await ordersRepository.getWorkspace()).orders.find((order) => order.id === "SIM-843")?.status).toBe("delivered");
+    await tick(5400);
     const completed = await ordersRepository.getWorkspace();
-    expect(completed.orders.filter((order) => ["B-843", "B-844"].includes(order.id)).map((order) => order.status)).toEqual(["delivered", "delivered"]);
+    expect(completed.orders.find((order) => order.id === "SIM-844")?.status).toBe("new");
+    expect(completed.orders.some((order) => order.id === "SIM-843")).toBe(false);
     expect(new Set(completed.events.map((event) => event.id)).size).toBe(completed.events.length);
     await clickPlayback("Reiniciar demo");
-    expect((await ordersRepository.getWorkspace()).orders.some((order) => order.id === "B-843")).toBe(false);
+    expect((await ordersRepository.getWorkspace()).orders.some((order) => order.id.startsWith("SIM-"))).toBe(false);
   });
 
   it("opens the chosen order dossier and preserves search after closing", async () => {

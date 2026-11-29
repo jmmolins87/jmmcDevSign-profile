@@ -13,6 +13,7 @@ export interface DemoPlaybackController {
 
 export type PlaybackOptions = {
   steps: readonly PlaybackStep[];
+  continuous?: boolean;
   onStep: (stepId: string, index: number) => void | Promise<void>;
   onReset: () => void | Promise<void>;
 };
@@ -41,6 +42,7 @@ export function createDemoPlayback(initialOptions: PlaybackOptions, clock: Playb
   let timer: ReturnType<typeof setTimeout> | undefined;
   let remainingMs = options.steps[0].durationMs;
   let scheduledAt = 0;
+  let visible = true;
   let generation = 0;
   let inFlight: Promise<void> | null = null;
   let resetPending: Promise<PlaybackState> | null = null;
@@ -59,7 +61,7 @@ export function createDemoPlayback(initialOptions: PlaybackOptions, clock: Playb
   }
 
   function schedule() {
-    if (state.status !== "running" || timer !== undefined || inFlight) return;
+    if (!visible || state.status !== "running" || timer !== undefined || inFlight) return;
     scheduledAt = clock.now();
     timer = clock.setTimeout(() => {
       timer = undefined;
@@ -76,11 +78,13 @@ export function createDemoPlayback(initialOptions: PlaybackOptions, clock: Playb
         await options.onStep(step.id, index);
         if (generation !== currentGeneration) return;
         const completedSteps = index + 1;
-        const completed = completedSteps === options.steps.length;
-        remainingMs = options.steps[completed ? index : completedSteps].durationMs;
+        const lastStep = completedSteps === options.steps.length;
+        const completed = lastStep && !options.continuous;
+        const nextStep = completed ? index : completedSteps % options.steps.length;
+        remainingMs = options.steps[nextStep].durationMs;
         publish({
           status: completed ? "completed" : state.status,
-          currentStep: completed ? index : completedSteps,
+          currentStep: nextStep,
           progress: Math.round(completedSteps / options.steps.length * 100),
         });
       } catch (cause) {
@@ -102,6 +106,19 @@ export function createDemoPlayback(initialOptions: PlaybackOptions, clock: Playb
     },
     getSnapshot: () => state,
     getError: () => error,
+    setVisible(next: boolean) {
+      visible = next;
+      if (visible) schedule();
+      else if (timer !== undefined) {
+        remainingMs = Math.max(0, remainingMs - (clock.now() - scheduledAt));
+        clearTimer();
+      }
+    },
+    autoplay() {
+      if (state.status !== "idle") return;
+      publish({ ...state, status: "running" });
+      schedule();
+    },
     updateOptions(next: PlaybackOptions) {
       const changedPlan = next.steps.length !== options.steps.length || next.steps.some((step, index) => step.id !== options.steps[index]?.id);
       options = next;
@@ -181,7 +198,7 @@ export function createDemoPlayback(initialOptions: PlaybackOptions, clock: Playb
     stop() {
       generation += 1;
       clearTimer();
-      if (state.status === "running") publish({ ...state, status: "paused" });
+      if (state.status === "running") publish({ ...state, status: options.continuous ? "idle" : "paused" });
     },
   } satisfies DemoPlaybackController & Record<string, unknown>;
   return controller;

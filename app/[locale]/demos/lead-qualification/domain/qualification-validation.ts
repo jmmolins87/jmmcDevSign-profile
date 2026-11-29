@@ -70,6 +70,10 @@ export function isQualificationLead(value: unknown): value is QualificationLead 
 
   return (
     typeof value.id === "string" &&
+    (value.sampleStage === undefined || (
+      /^lead-simulation-[1-9]\d{0,12}$/.test(value.id) &&
+      (value.sampleStage === "received" || value.sampleStage === "qualified" || value.sampleStage === "completed")
+    )) &&
     typeof value.name === "string" &&
     typeof value.role === "string" &&
     typeof value.company === "string" &&
