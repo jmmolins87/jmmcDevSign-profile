@@ -346,7 +346,7 @@ function HeroSection() {
   const locale = useLocale();
   const t = usePublicCopy();
   return (
-    <section aria-labelledby="hero-title" className="relative flex min-h-[max(calc(100svh_-_var(--landing-header-height)),700px)] flex-col justify-between overflow-clip border-b border-border bg-surface-container-lowest px-margin py-space-lg sm:px-margin-tablet lg:px-margin-desktop">
+    <section aria-labelledby="hero-title" className="relative flex min-h-[calc(100svh_-_var(--landing-header-height))] flex-col justify-between overflow-clip border-b border-border bg-surface-container-lowest px-margin py-space-md sm:px-margin-tablet lg:min-h-[max(calc(100svh_-_var(--landing-header-height)),700px)] lg:px-margin-desktop lg:py-space-lg">
       <LandingHeroMotion>
         <HeroWarp />
         <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-space-md border-b border-border pb-space-md font-mono text-mono-code uppercase tracking-[0.12em] text-on-surface-variant" data-hero-element="metadata">
@@ -355,7 +355,7 @@ function HeroSection() {
           <span className="flex min-w-0 items-center justify-self-end gap-space-sm"><span aria-hidden="true" className="size-2 shrink-0 bg-accent motion-safe:animate-pulse" /><LandingUtcClock /></span>
         </div>
 
-        <div className="relative z-10 grid gap-space-lg py-space-xl text-center" data-hero-element="stage">
+        <div className="relative z-10 grid gap-space-md py-space-md text-center max-lg:[@media(max-height:38rem)]:gap-space-sm max-lg:[@media(max-height:38rem)]:py-space-sm lg:gap-space-lg lg:py-space-xl" data-hero-element="stage">
           <p className="font-mono text-mono-code uppercase tracking-[0.18em] text-accent-text" data-hero-element="eyebrow">JMMC // FULLSTACK DEVELOPER &amp; DESIGNER</p>
           <h1 className="sr-only" id="hero-title">{t("JMMC — arquitectura fullstack y dirección de diseño")}</h1>
           <HeroMonogram />
@@ -367,7 +367,7 @@ function HeroSection() {
           </div>
         </div>
 
-        <div className="relative z-10 border-t border-border pt-space-md text-end font-mono text-mono-code uppercase tracking-[0.12em] text-on-surface-variant" data-hero-element="rail">
+        <div className="relative z-10 border-t border-border pt-space-md text-end font-mono text-mono-code uppercase tracking-[0.12em] text-on-surface-variant max-lg:order-last max-lg:mt-space-sm" data-hero-element="rail">
           <span>{"{ FULLSTACK ARCHITECTURE / DESIGN SYSTEMS / MADRID }"}</span>
         </div>
       </LandingHeroMotion>
@@ -380,8 +380,8 @@ function PresentationSection() {
   const section = landingSections.presentacion;
 
   return (
-    <section aria-labelledby={`${section.id}-title`} className="scroll-mt-[var(--landing-header-height)] border-b border-border bg-surface px-margin py-space-2xl sm:px-margin-tablet lg:px-margin-desktop" id={section.id}>
-      <div className="mx-auto grid w-full max-w-[var(--layout-content-max)] gap-space-xl" data-hero-presentation-content>
+    <section aria-labelledby={`${section.id}-title`} className="border-b border-border bg-surface px-margin py-space-xl sm:px-margin-tablet lg:px-margin-desktop lg:py-space-2xl">
+      <div className="mx-auto grid w-full max-w-[var(--layout-content-max)] gap-space-lg lg:gap-space-xl" data-hero-presentation-content>
         <SectionHeader aside="{ AVAILABLE FOR KEY CONTRACTS }" section={section} />
         <div className="grid gap-space-lg lg:grid-cols-12">
           <Card className="lg:col-span-7">
@@ -405,10 +405,25 @@ function PresentationSection() {
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-5">
+          <Card className="max-lg:order-first lg:col-span-5">
             <CardContent className="grid h-full gap-space-md p-space-md">
               <div className="flex items-center justify-between border-b border-border pb-space-sm font-mono text-mono-code uppercase text-on-surface-variant"><span>{"{ PORTRAIT // ARCHIVE_2025 }"}</span><span className="text-accent">● LIVE</span></div>
-              <div className="grid grid-cols-[auto_1fr_auto] items-center gap-space-sm"><span aria-hidden="true" className="font-headline text-headline-xl text-outline-variant">{"{"}</span><div className="relative aspect-[4/5] overflow-clip bg-surface-container-highest"><Image alt={t("Retrato en blanco y negro de un desarrollador fullstack en un estudio")} className="h-full w-full object-cover grayscale contrast-125" height={1402} sizes="(min-width: 1024px) 28vw, 80vw" src="/assets/landing/Retrato.png" width={1122} /><span className="absolute bottom-space-sm start-space-sm bg-background/85 px-space-sm py-space-xs font-mono text-mono-code text-primary">JMMC // FULLSTACK</span></div><span aria-hidden="true" className="font-headline text-headline-xl text-outline-variant">{"}"}</span></div>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-space-sm">
+                <span aria-hidden="true" className="font-headline text-headline-xl text-outline-variant">{"{"}</span>
+                <div className="relative aspect-[4/5] overflow-clip bg-surface-container-highest">
+                  <Image
+                    alt={t("Retrato en blanco y negro de un desarrollador fullstack en un estudio")}
+                    className="object-cover grayscale contrast-125"
+                    fetchPriority="low"
+                    fill
+                    loading="eager"
+                    sizes="(min-width: 1024px) 28vw, 80vw"
+                    src="/assets/landing/Retrato.png"
+                  />
+                  <span className="absolute inset-be-space-sm start-space-sm bg-background/85 px-space-sm py-space-xs font-mono text-mono-code text-primary">JMMC // FULLSTACK</span>
+                </div>
+                <span aria-hidden="true" className="font-headline text-headline-xl text-outline-variant">{"}"}</span>
+              </div>
               <div className="flex items-center justify-between border-t border-border pt-space-sm font-mono text-mono-code uppercase text-on-surface-variant"><span>HASH: 8F92-C1A0-77B4</span><span className="text-accent">✦ ENCRYPTED SIGNATURE</span></div>
             </CardContent>
           </Card>
@@ -575,7 +590,7 @@ export function LandingBlogArchiveFallback() {
 export function LandingPage({ blog }: Readonly<{ blog: React.ReactNode }>) {
   return (
     <main>
-      <LandingHeroTransition hero={<HeroSection />} presentation={<PresentationSection />} />
+      <LandingHeroTransition hero={<HeroSection />} presentation={<PresentationSection />} presentationId={landingSections.presentacion.id} />
       <DemosSection />
       <SkillsSection />
       <TrajectorySection />

@@ -6,7 +6,7 @@ for (const locale of ["es", "en"] as const) {
     await expect(page.getByRole("banner").getByRole("link", { name: /JMMC Architecture/ })).toBeVisible();
     const alignment = await page.evaluate(() => {
       const header = document.querySelector("body header > div")?.getBoundingClientRect();
-      const content = document.querySelector("#presentacion > div")?.getBoundingClientRect();
+      const content = document.querySelector("[data-hero-presentation-content]")?.getBoundingClientRect();
       return header && content ? { headerStart: header.left, contentStart: content.left, headerEnd: header.right, contentEnd: content.right, overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth } : null;
     });
     expect(alignment).not.toBeNull();
@@ -209,4 +209,54 @@ test("the hero bypasses the cinema on reduced motion and direct section links", 
   await expect(presentation).toHaveCount(1);
   await expect(presentation).toHaveCSS("clip-path", "none");
   await expect(star).toBeHidden();
+});
+
+test("the mobile portal follows a scroll reversal without uncovering the whole section", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/es/");
+
+  const frame = page.locator("[data-hero-presentation-frame]");
+  const star = page.locator("[data-hero-transition-star]");
+  const hero = page.locator('section[aria-labelledby="hero-title"]');
+  await expect(frame).toHaveCSS("clip-path", /^polygon\(/u);
+  await expect(page.locator("[data-hero-warp-control]")).toBeInViewport({ ratio: 0.95 });
+  const heroHeight = await hero.evaluate((element) => element.clientHeight);
+  await page.evaluate((height) => window.scrollTo({ top: height * 0.75, behavior: "instant" }), heroHeight);
+  await expect(star).toBeVisible();
+  const expanded = await frame.evaluate((element) => getComputedStyle(element).clipPath);
+
+  await page.evaluate((height) => window.scrollTo({ top: height * 0.65, behavior: "instant" }), heroHeight);
+  await expect.poll(() => frame.evaluate((element) => getComputedStyle(element).clipPath)).not.toBe(expanded);
+  await expect(frame).toHaveCSS("clip-path", /^polygon\(/u);
+  await expect.poll(async () => Math.abs((await frame.boundingBox())!.y - (await hero.boundingBox())!.y)).toBeLessThanOrEqual(2);
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(star).toBeHidden();
+});
+
+test("the mobile hero link finishes the reveal and shows a decoded portrait", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 664 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/es/");
+
+  const frame = page.locator("[data-hero-presentation-frame]");
+  await expect(frame).toHaveCSS("clip-path", /^polygon\(/u);
+  const demoLink = page.getByRole("link", { name: "Abrir registro de demos", exact: true }).first();
+  const warpControl = page.locator("[data-hero-warp-control]");
+  await expect(page.locator('[data-hero-element="cta"]')).toHaveCSS("opacity", "1");
+  const demoBounds = (await demoLink.boundingBox())!;
+  expect((await warpControl.boundingBox())!.y).toBeGreaterThanOrEqual(demoBounds.y + demoBounds.height);
+
+  const entry = page.getByRole("link", { name: "Entrar en el sistema", exact: true });
+  if (testInfo.project.use.hasTouch) await entry.tap();
+  else await entry.click();
+  await expect(page).toHaveURL(/#presentacion$/);
+  await expect(frame).toHaveCSS("clip-path", "none");
+  await expect(page.getByRole("heading", { name: "Presentación", exact: true })).toBeInViewport();
+
+  const portrait = page.getByRole("img", { name: /Retrato en blanco y negro/ });
+  await expect(portrait).toBeInViewport({ ratio: 0.25 });
+  await expect(portrait).toHaveJSProperty("complete", true);
+  await expect.poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 });

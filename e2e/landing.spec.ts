@@ -47,8 +47,12 @@ test.describe("landing editorial", () => {
     await page.goto("/es/", { waitUntil: "networkidle" });
 
     const warpControl = page.locator("[data-hero-warp-control]");
+    const radialLines = page.locator('[data-hero-layer="radial-lines"]');
+    const readTransform = () => radialLines.evaluate((element) => getComputedStyle(element).transform);
     await expect(warpControl).toHaveAttribute("aria-label", "Pausar warp continuo");
     await expect(warpControl).toHaveAttribute("aria-pressed", "true");
+    const initialTransform = await readTransform();
+    await expect.poll(readTransform).not.toBe(initialTransform);
 
     await warpControl.focus();
     await page.keyboard.press("Enter");
@@ -58,6 +62,8 @@ test.describe("landing editorial", () => {
     await page.keyboard.press("Enter");
     await expect(warpControl).toHaveAttribute("aria-label", "Pausar warp continuo");
     await expect(warpControl).toHaveAttribute("aria-pressed", "true");
+    const resumedTransform = await readTransform();
+    await expect.poll(readTransform).not.toBe(resumedTransform);
   });
 
   test("opens the editorial menu with the keyboard and closes it with Escape", async ({ page }) => {
