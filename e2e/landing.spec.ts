@@ -14,7 +14,7 @@ test.describe("landing editorial", () => {
 
     await page.goto("/es/", { waitUntil: "networkidle" });
     await expect(page.getByText("JMMC // FULLSTACK DEVELOPER & DESIGNER", { exact: true })).toBeVisible();
-    await expect(page.locator("main > section")).toHaveCount(9);
+    await expect(page.locator("main section[aria-labelledby]")).toHaveCount(landingSectionIds.length + 1);
 
     for (const sectionId of landingSectionIds) {
       await expect(page.locator(`#${sectionId}`)).toBeVisible();
@@ -126,8 +126,9 @@ test.describe("landing editorial", () => {
       const box = element.getBoundingClientRect();
       return box.top < window.innerHeight && box.bottom > 0;
     })).toBe(true);
-    await expect.poll(() => frontendGroup.locator('[role="progressbar"]').first().getAttribute("aria-valuenow")).toBe("90");
-    await expect.poll(() => frontendGroup.locator('[role="progressbar"] span').first().evaluate((element) => element.style.width)).toBe("90%");
+    const reactBar = frontendGroup.getByRole("progressbar", { name: "React: 80%", exact: true });
+    await expect(reactBar).toHaveAttribute("aria-valuenow", "80");
+    await expect.poll(() => reactBar.locator("span").evaluate((element) => element.style.width)).toBe("80%");
 
     const devToolsGroup = page.locator('#skills [data-skill-group="03"]');
     await devToolsGroup.evaluate((element) => element.scrollIntoView({ block: "start" }));
@@ -135,7 +136,9 @@ test.describe("landing editorial", () => {
       const box = element.getBoundingClientRect();
       return box.top < window.innerHeight && box.bottom > 0;
     })).toBe(true);
-    await expect.poll(() => devToolsGroup.locator('[role="progressbar"] span').first().evaluate((element) => element.style.width)).toBe("90%");
+    const dockerBar = devToolsGroup.getByRole("progressbar", { name: "Docker: 45%", exact: true });
+    await expect.poll(() => dockerBar.locator("span").evaluate((element) => element.style.width)).toBe("45%");
+    await expect(devToolsGroup).not.toContainText("AWS");
 
     const aiGroup = page.locator('#skills [data-skill-group="04"]');
     await aiGroup.evaluate((element) => element.scrollIntoView({ block: "start" }));
@@ -144,15 +147,22 @@ test.describe("landing editorial", () => {
       return box.top < window.innerHeight && box.bottom > 0;
     })).toBe(true);
     await expect.poll(() => aiGroup.locator('[role="progressbar"] span').first().evaluate((element) => element.style.width)).toBe("95%");
+    await expect(aiGroup.getByRole("progressbar", { name: "Claude: 85%", exact: true })).toHaveAttribute("aria-valuenow", "85");
+    await expect(aiGroup.getByRole("progressbar", { name: "n8n: 75%", exact: true })).toHaveAttribute("aria-valuenow", "75");
 
     await page.locator("#blog").scrollIntoViewIfNeeded();
+    const carousel = page.getByRole("region", { name: "Carrusel de publicaciones técnicas" });
+    const archive = page.getByRole("list", { name: "Archivo de publicaciones" });
+    const nextPost = archive.getByRole("link").nth(1);
+    await expect(nextPost).toHaveAttribute("href", /^\/es\/blog\//u);
+    const nextPostHref = await nextPost.getAttribute("href");
     const blogControls = page.locator('#blog [role="region"] > article:nth-child(2) > div:last-child');
     const initialControlsOffset = await blogControls.evaluate((element) => {
       const card = element.closest("article");
       return card ? Math.round(element.getBoundingClientRect().top - card.getBoundingClientRect().top) : -1;
     });
-    await page.getByRole("button", { name: "Publicación siguiente" }).click();
-    await expect(page.getByRole("heading", { name: "Agentes que ejecutan: de la instrucción a la ejecución", exact: true })).toBeVisible();
+    await carousel.getByRole("button", { name: "Publicación siguiente" }).click();
+    await expect(carousel.getByRole("link", { name: /LEER DOSSIER/u })).toHaveAttribute("href", nextPostHref ?? "");
     await expect.poll(() => blogControls.evaluate((element) => {
       const card = element.closest("article");
       return card ? Math.round(element.getBoundingClientRect().top - card.getBoundingClientRect().top) : -1;
