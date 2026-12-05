@@ -68,13 +68,11 @@ const skillGroups: readonly SkillGroup[] = [
     index: "04",
     label: "IA y automatizaciones",
     skills: [
-      { icon: "🤖", label: "OpenAI", score: 95 },
       { icon: "✳️", label: "Claude", score: 85 },
-      { icon: "⛓️", label: "LangChain", score: 85 },
-      { icon: "📎", label: "RAG", score: 80 },
+      { icon: "🤖", label: "Agentes", score: 85 },
       { icon: "⚡", label: "n8n", score: 75 },
     ],
-    stack: "OPENAI / MCP / WORKFLOWS",
+    stack: "CLAUDE / MCP / WORKFLOWS",
   },
 ];
 
@@ -92,13 +90,14 @@ function SkillGroupCard({ group, isVisible, setSkillGroup }: Readonly<{ group: S
       <p className="mt-space-lg text-body-md text-on-surface-variant">{t(group.description)}</p>
       <div className="mt-space-xl grid gap-space-md">
         {group.skills.map((skill) => {
+          const label = t(skill.label);
           return (
             <div className="grid gap-space-xs" key={skill.label}>
               <div className="flex items-center justify-between gap-space-md font-mono text-mono-code uppercase text-on-surface-variant">
-                <span className="flex min-w-0 items-center gap-space-sm"><span aria-hidden="true" className="text-base normal-case">{skill.icon}</span><span>{skill.label}</span></span>
+                <span className="flex min-w-0 items-center gap-space-sm"><span aria-hidden="true" className="text-base normal-case">{skill.icon}</span><span>{label}</span></span>
                 <span className="shrink-0 text-accent">{skill.score}%</span>
               </div>
-              <div aria-label={`${skill.label}: ${skill.score}%`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={isVisible ? skill.score : 0} className="h-2 border border-border bg-surface-lowest p-px" role="progressbar">
+              <div aria-label={`${label}: ${skill.score}%`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={isVisible ? skill.score : 0} className="h-2 border border-border bg-surface-lowest p-px" role="progressbar">
                 <span className="block h-full origin-left bg-primary" data-score={skill.score} style={{ width: "0%" }} />
               </div>
             </div>
