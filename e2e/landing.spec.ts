@@ -119,7 +119,6 @@ test.describe("landing editorial", () => {
     await expect.poll(() => page.locator("#servicios [data-service-card]").first().evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
 
     await page.locator("#skills").scrollIntoViewIfNeeded();
-    await expect(page.getByText("OpenAI", { exact: true })).toBeVisible();
     const frontendGroup = page.locator('#skills [data-skill-group="01"]');
     await frontendGroup.evaluate((element) => element.scrollIntoView({ block: "start" }));
     await expect.poll(() => frontendGroup.evaluate((element) => {
@@ -146,7 +145,11 @@ test.describe("landing editorial", () => {
       const box = element.getBoundingClientRect();
       return box.top < window.innerHeight && box.bottom > 0;
     })).toBe(true);
-    await expect.poll(() => aiGroup.locator('[role="progressbar"] span').first().evaluate((element) => element.style.width)).toBe("95%");
+    const agentsBar = aiGroup.getByRole("progressbar", { name: "Agentes: 85%", exact: true });
+    await expect(aiGroup.getByRole("progressbar")).toHaveCount(3);
+    await expect(aiGroup).not.toContainText(/OpenAI|LangChain|\bRAG\b/iu);
+    await expect(agentsBar).toHaveAttribute("aria-valuenow", "85");
+    await expect.poll(() => agentsBar.locator("span").evaluate((element) => element.style.width)).toBe("85%");
     await expect(aiGroup.getByRole("progressbar", { name: "Claude: 85%", exact: true })).toHaveAttribute("aria-valuenow", "85");
     await expect(aiGroup.getByRole("progressbar", { name: "n8n: 75%", exact: true })).toHaveAttribute("aria-valuenow", "75");
 
