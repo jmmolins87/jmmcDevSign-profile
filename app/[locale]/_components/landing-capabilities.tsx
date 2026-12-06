@@ -81,9 +81,9 @@ function SkillGroupCard({ group, isVisible, setSkillGroup }: Readonly<{ group: S
   return (
     <article className="border border-border bg-surface-container p-space-lg" data-skill-group={group.index} ref={(element) => setSkillGroup(element, group.index)}>
       <div className="flex flex-wrap items-start justify-between gap-space-md border-b border-border pb-space-md">
-        <div>
+        <div className="max-md:min-w-0 max-md:wrap-anywhere">
           <p className="font-mono text-mono-code uppercase tracking-[0.08em] text-on-surface-variant">{group.index} / {group.stack}</p>
-          <h3 className="mt-space-sm font-headline text-headline-lg uppercase text-primary">{t(group.label)}</h3>
+          <h3 className="mt-space-sm font-headline text-headline-md uppercase text-primary sm:text-headline-lg">{t(group.label)}</h3>
         </div>
         <span aria-hidden="true" className="font-headline text-headline-xl text-accent">✦</span>
       </div>
@@ -181,7 +181,7 @@ export function LandingCapabilities() {
   };
 
   return (
-    <div className="grid gap-space-lg md:grid-cols-2" ref={scope}>
+    <div className="grid grid-cols-1 gap-space-lg md:grid-cols-2" ref={scope}>
       {skillGroups.map((group) => <SkillGroupCard group={group} isVisible={visibleGroups.has(group.index)} key={group.index} setSkillGroup={setSkillGroup} />)}
     </div>
   );
