@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 for (const locale of ["es", "en"] as const) {
   test(`${locale}: header alignment, membership overlay and history`, async ({ page }) => {
@@ -148,6 +148,118 @@ test("narrow landing keeps the hero centered and all demos accessible without ov
     expect(layout.gapToSkills).toBeGreaterThanOrEqual(0);
   }
 });
+
+const narrowLandingWidths = [320, 375, 390, 430];
+
+async function openLandingAtWidth(page: Page, locale: "es" | "en", width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/${locale}/#presentacion`);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
+for (const locale of ["es", "en"] as const) {
+  const metrics = ["+13", "100%", locale === "es" ? "IA +" : "AI +"];
+
+  test(`${locale}: landing capabilities respect the mobile margins`, async ({ page }) => {
+    for (const width of narrowLandingWidths) {
+      await test.step(`${width}px`, async () => {
+        await openLandingAtWidth(page, locale, width);
+        const section = page.getByRole("main").locator("#skills").filter({ visible: true });
+        const cards = section.getByRole("article");
+        await expect(cards).toHaveCount(4);
+
+        const boxes = await section.locator("header, article").evaluateAll((elements) =>
+          elements.map((element) => {
+            const box = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            const contentLeft = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+            const contentRight = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            let textOverflow = 0;
+            while (walker.nextNode()) {
+              const node = walker.currentNode;
+              if (!node.textContent?.trim() || node.parentElement?.closest('[aria-hidden="true"]')) continue;
+              range.selectNodeContents(node);
+              for (const line of range.getClientRects()) {
+                textOverflow = Math.max(textOverflow, contentLeft - line.left, line.right - contentRight);
+              }
+            }
+            return { left: box.left, right: document.documentElement.clientWidth - box.right, textOverflow };
+          }),
+        );
+
+        expect(boxes).toHaveLength(5);
+        for (const box of boxes) {
+          expect(Math.abs(box.left - 16), JSON.stringify(box)).toBeLessThanOrEqual(1);
+          expect(Math.abs(box.right - 16), JSON.stringify(box)).toBeLessThanOrEqual(1);
+          expect(box.textOverflow, JSON.stringify(box)).toBeLessThanOrEqual(1);
+        }
+      });
+    }
+  });
+
+  test(`${locale}: landing presentation metrics fit their columns`, async ({ page }) => {
+    for (const width of [...narrowLandingWidths, 639, 640]) {
+      await test.step(`${width}px`, async () => {
+        await openLandingAtWidth(page, locale, width);
+        const presentation = page.getByRole("main").locator("#presentacion").filter({ visible: true });
+        for (const metric of metrics) {
+          const value = presentation.getByText(metric, { exact: true }).filter({ visible: true });
+          await value.scrollIntoViewIfNeeded();
+          const layout = await value.evaluate((element) => {
+            const column = element.parentElement!.getBoundingClientRect();
+            const label = element.nextElementSibling!;
+            const range = document.createRange();
+            const lines = [element, label].flatMap((text) => {
+              range.selectNodeContents(text);
+              return Array.from(range.getClientRects());
+            });
+            return {
+              fontSize: getComputedStyle(element).fontSize,
+              overflow: Math.max(...lines.map((line) => Math.max(column.left - line.left, line.right - column.right))),
+            };
+          });
+          expect(layout.overflow, metric).toBeLessThanOrEqual(1);
+          expect(layout.fontSize).toBe(width < 640 ? "26px" : "64px");
+        }
+      });
+    }
+  });
+
+  test(`${locale}: landing capabilities and metrics preserve their desktop composition`, async ({ page }) => {
+    await openLandingAtWidth(page, locale, 1440);
+    const cards = page.getByRole("main").locator("#skills").filter({ visible: true }).getByRole("article");
+    await expect(cards).toHaveCount(4);
+    const cardPositions = await cards.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { x, y } = element.getBoundingClientRect();
+        return { x, y };
+      }),
+    );
+    expect(cardPositions[1].y).toBe(cardPositions[0].y);
+    expect(cardPositions[1].x).toBeGreaterThan(cardPositions[0].x);
+    expect(cardPositions[2].x).toBe(cardPositions[0].x);
+    expect(cardPositions[3].x).toBe(cardPositions[1].x);
+    expect(cardPositions[2].y).toBeGreaterThan(cardPositions[0].y);
+    await expect(cards.last().getByRole("heading")).toHaveCSS("font-size", "36px");
+
+    const presentation = page.getByRole("main").locator("#presentacion").filter({ visible: true });
+    const values = presentation.getByText(/^\+13$|^100%$|^(IA|AI) \+$/);
+    await expect(values).toHaveCount(3);
+    const metricPositions = await values.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { x, y } = element.getBoundingClientRect();
+        return { x, y, fontSize: getComputedStyle(element).fontSize };
+      }),
+    );
+    expect(metricPositions.map(({ y }) => y)).toEqual(Array<number>(3).fill(metricPositions[0].y));
+    expect(metricPositions[1].x).toBeGreaterThan(metricPositions[0].x);
+    expect(metricPositions[2].x).toBeGreaterThan(metricPositions[1].x);
+    expect(metricPositions.map(({ fontSize }) => fontSize)).toEqual(["64px", "64px", "64px"]);
+  });
+}
 
 test("the hero stays fixed for a small scroll and reveals the presentation once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });

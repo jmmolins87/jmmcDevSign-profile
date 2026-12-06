@@ -398,9 +398,9 @@ function PresentationSection() {
               </div>
               <div className="grid gap-space-sm border-t border-border pt-space-lg font-mono text-mono-code uppercase tracking-[0.1em] text-on-surface-variant sm:grid-cols-3"><span>{t("Madrid / remoto")}</span><span>Frontend + backend</span><span>{t("Diseño + código")}</span></div>
               <div className="grid grid-cols-3 gap-space-md border-t border-border pt-space-lg">
-                <div className="min-w-0"><p className="font-headline text-headline-xl text-primary">+13</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Años de práctica")}</p></div>
-                <div className="min-w-0"><p className="font-headline text-headline-xl text-primary">100%</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Sistemas auditables")}</p></div>
-                <div className="min-w-0"><p className="font-headline text-headline-xl text-primary">{t("IA +")}</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Automatización útil")}</p></div>
+                <div className="min-w-0"><p className="font-headline text-headline-md text-primary sm:text-headline-xl">+13</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Años de práctica")}</p></div>
+                <div className="min-w-0"><p className="font-headline text-headline-md text-primary sm:text-headline-xl">100%</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Sistemas auditables")}</p></div>
+                <div className="min-w-0"><p className="font-headline text-headline-md text-primary sm:text-headline-xl">{t("IA +")}</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Automatización útil")}</p></div>
               </div>
             </CardContent>
           </Card>
@@ -453,7 +453,7 @@ function SkillsSection() {
 
   return (
     <section aria-labelledby={`${section.id}-title`} className="border-b border-border bg-surface px-margin py-space-2xl sm:px-margin-tablet lg:px-margin-desktop" id={section.id}>
-      <div className="mx-auto grid w-full max-w-[var(--layout-content-max)] gap-space-xl">
+      <div className="mx-auto grid w-full max-w-[var(--layout-content-max)] gap-space-xl max-md:grid-cols-1">
         <SectionHeader aside="{ 03 / MATRIX / ACTIVE SIGNALS }" section={section} />
         <LandingCapabilities />
       </div>
