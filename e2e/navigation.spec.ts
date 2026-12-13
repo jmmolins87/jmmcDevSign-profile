@@ -24,7 +24,7 @@ for (const { locale, preference, label, theme } of [
   { locale: "en", preference: "reduce", label: "Loading page…", theme: "light" },
 ] as const) {
   test(`shows the ${locale} page loading logo with ${preference} motion`, async ({ page }) => {
-    const article = `/${locale}/blog/ocaso-microservicios-caoticos-monolito-modular`;
+    const article = `/${locale}/blog/figma-design-chatgpt-lienzo-compartido`;
     const responseGate = Promise.withResolvers<void>();
     await page.addInitScript((value) => localStorage.setItem("jmmc-theme", value), theme);
     await page.emulateMedia({ reducedMotion: preference });
@@ -61,7 +61,7 @@ for (const { locale, preference, label, theme } of [
     }
 
     await expect(page).toHaveURL(article);
-    await expect(page.getByRole("heading", { level: 1, name: /^El ocaso de los microservicios caóticos/u })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Figma Design en ChatGPT/u })).toBeVisible();
     await expect(loading).toHaveCount(0);
   });
 }

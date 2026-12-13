@@ -18,6 +18,23 @@ const publishedSlug = "ocaso-microservicios-caoticos-monolito-modular";
 const secondPublishedSlug = "agentes-que-ejecutan-instruccion-ejecucion";
 const thirdPublishedSlug = "contrato-visual-tambien-es-arquitectura";
 const publishedCoverAlt = "Estructura brutalista de hormigón con diagonales geométricas y sombras duras";
+const weeklyPosts = [
+  {
+    slug: "figma-design-chatgpt-lienzo-compartido",
+    title: /^Figma Design en ChatGPT/u,
+    source: "https://help.figma.com/hc/en-us/articles/45488977986455-Figma-Design-in-ChatGPT",
+  },
+  {
+    slug: "temporal-cloudflare-workers-fechas-zonas-horarias",
+    title: /^Temporal llega a Cloudflare Workers/u,
+    source: "https://developers.cloudflare.com/changelog/post/2026-12-01-temporal-api/",
+  },
+  {
+    slug: "typescript-71-rc-contrato-compilador-runtime",
+    title: /^TypeScript 7\.1 RC/u,
+    source: "https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-rc/",
+  },
+];
 
 function isMobileEditor(page: Page) {
   return (page.viewportSize()?.width ?? 1440) < 1024;
@@ -61,15 +78,28 @@ test.describe("post editor and public posts", () => {
     await blog.scrollIntoViewIfNeeded();
 
     const carousel = blog.getByRole("region", { name: "Carrusel de publicaciones técnicas" });
-    await expect(carousel.getByRole("link", { name: /LEER DOSSIER/u })).toHaveAttribute("href", `/es/blog/${thirdPublishedSlug}`);
-
-    await carousel.getByRole("button", { name: "Publicación siguiente" }).click();
-    await expect(carousel.getByRole("link", { name: /LEER DOSSIER/u })).toHaveAttribute("href", `/es/blog/${secondPublishedSlug}`);
-
-    await carousel.getByRole("button", { name: "Publicación siguiente" }).click();
-    await expect(carousel.getByRole("link", { name: /LEER DOSSIER/u })).toHaveAttribute("href", `/es/blog/${publishedSlug}`);
+    const dossier = carousel.getByRole("link", { name: /LEER DOSSIER/u });
+    const next = carousel.getByRole("button", { name: "Publicación siguiente" });
+    const archiveOrder = [...weeklyPosts.map(({ slug }) => slug), thirdPublishedSlug, secondPublishedSlug, publishedSlug];
+    for (const [index, slug] of archiveOrder.entries()) {
+      if (index > 0) await next.click();
+      await expect(dossier).toHaveAttribute("href", `/es/blog/${slug}`);
+    }
     await expect(carousel.getByRole("img", { name: publishedCoverAlt, exact: true })).toHaveCSS("filter", "none");
     await expect(page.locator('a[href="/es/blog/editor"]')).toBeVisible();
+  });
+
+  test("renders the weekly articles with their covers and official sources", async ({ page }) => {
+    for (const { slug, title, source } of weeklyPosts) {
+      const response = await page.goto(`/es/blog/${slug}`);
+      expect(response?.status()).toBe(200);
+      const article = page.getByRole("article");
+      await expect(article.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      const cover = article.getByRole("img");
+      await expect(cover).toHaveJSProperty("complete", true);
+      await expect(cover).not.toHaveJSProperty("naturalWidth", 0);
+      await expect(article.getByRole("link", { name: /^(Anuncio|Documentación)/u })).toHaveAttribute("href", source);
+    }
   });
 
   test("continues reading between posts in archive order and keeps the language", async ({ page }) => {
@@ -90,6 +120,10 @@ test.describe("post editor and public posts", () => {
     await expect(page).toHaveURL(`/en/blog/${secondPublishedSlug}#post`);
     await previous.click();
     await expect(page).toHaveURL(`/en/blog/${thirdPublishedSlug}#post`);
+    for (const { slug } of [...weeklyPosts].reverse()) {
+      await previous.click();
+      await expect(page).toHaveURL(`/en/blog/${slug}#post`);
+    }
     await expect(previous).toHaveCount(0);
 
     await navigation.getByRole("link", { name: "View all posts" }).click();
