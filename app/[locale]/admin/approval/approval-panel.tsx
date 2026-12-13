@@ -51,16 +51,6 @@ export function ApprovalPanel({
   const confirmSection = useRef<HTMLElement>(null);
   const confirmTitle = useId();
 
-  /* ---------- PRUEBA (proof) ---------- */
-  const [linkProof, setLinkProof] = useState<string | null>(null);
-  useEffect(() => {
-    if (linkSelection) {
-      setLinkProof(linkSelection.proof);
-    } else {
-      setLinkProof(null);
-    }
-  }, [linkSelection]);
-
   /* ---------- REFERENCIAS ---------- */
   const linkedRequest = requests.find(({ id }) => id === selection?.requestId);
   const toReview = linkedRequest?.status === "pending" ? linkedRequest : null;
@@ -100,13 +90,7 @@ export function ApprovalPanel({
         {/* Aprobar */}
         <Button
           disabled={submitting}
-          onClick={() =>
-            setSelection({
-              requestId: request.id,
-              decision: "approve",
-              proof: linkProof,
-            })
-          }
+          onClick={() => setSelection({ requestId: request.id, decision: "approve" })}
           size="sm"
           variant="accent"
         >
@@ -116,13 +100,7 @@ export function ApprovalPanel({
         {/* Rechazar */}
         <Button
           disabled={submitting}
-          onClick={() =>
-            setSelection({
-              requestId: request.id,
-              decision: "reject",
-              proof: linkProof,
-            })
-          }
+          onClick={() => setSelection({ requestId: request.id, decision: "reject" })}
           size="sm"
           variant="danger"
         >
@@ -208,8 +186,7 @@ export function ApprovalPanel({
                   </dl>
                   {renderActions(request)}
                 </article>
-              ))
-            )}
+              ))}
         </div>
       </>
     ),
