@@ -85,7 +85,7 @@ export async function decideMembershipRequest(input: DecideInput) {
 
   const { data, error } = await client.rpc("decide_registration_request", {
     p_actor_id: input.actorId,
-    p_request_id: input.request_id,
+    p_request_id: input.requestId,
     p_decision: input.decision,
     p_assigned_role: input.assignedRole ?? "",
     p_digest: digest,
