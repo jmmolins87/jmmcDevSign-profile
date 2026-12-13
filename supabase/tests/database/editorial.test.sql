@@ -35,8 +35,10 @@ select ok((select c.reloptions @> array['security_invoker=true'] from pg_class c
 set local role anon;
 select results_eq($$select slug from public.published_posts order by slug$$,
   $$values ('agentes-que-ejecutan-instruccion-ejecucion'), ('contrato-visual-tambien-es-arquitectura'),
-    ('ocaso-microservicios-caoticos-monolito-modular')$$, 'anon sees the three published seeded slugs');
-select is((select count(*) from public.cover_assets), 3::bigint, 'cover metadata is public');
+    ('figma-design-chatgpt-lienzo-compartido'), ('ocaso-microservicios-caoticos-monolito-modular'),
+    ('temporal-cloudflare-workers-fechas-zonas-horarias'), ('typescript-71-rc-contrato-compilador-runtime')$$,
+  'anon sees the initial and weekly published slugs');
+select is((select count(*) from public.cover_assets), 6::bigint, 'cover metadata is public');
 select throws_ok('select public.editorial_posts()', '42501', null, 'anon cannot enter the editor');
 select throws_ok('select working_revision_id from public.posts', '42501', null,
   'anon cannot read the private pointers of a public post');
@@ -167,8 +169,8 @@ reset role;
 select private.seed_initial_published_posts();
 select private.seed_initial_published_posts();
 
-select is((select count(*) from public.published_posts), 3::bigint, 're-running the seed preserves the three posts');
-select is((select count(*) from public.cover_assets), 3::bigint, 're-running the seed preserves the three covers');
+select is((select count(*) from public.published_posts), 6::bigint, 're-running the seed preserves all posts');
+select is((select count(*) from public.cover_assets), 6::bigint, 're-running the seed preserves all covers');
 select is((select post ->> 'title' from public.published_posts where slug = 'contrato-visual-tambien-es-arquitectura'),
   'Edited after seed', 're-running the seed does not overwrite a newer publication');
 
