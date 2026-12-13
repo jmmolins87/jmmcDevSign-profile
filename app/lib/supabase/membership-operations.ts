@@ -1,7 +1,5 @@
 import "server-only";
-
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
 import type { MembershipDecision } from "@/app/[locale]/auth/managed-types";
 import type { Database } from "@/app/lib/supabase/database.types";
 import {
@@ -13,6 +11,7 @@ import {
 } from "@/app/lib/supabase/membership-crypto";
 import { renderActivationMail, renderRequestMail, sendMembershipMail } from "@/app/lib/supabase/membership-mail";
 import { requireMembershipMailEnv, requireMembershipServiceEnv } from "@/app/lib/supabase/service-env";
+import { requireMembershipMailEnv } from "@/app/lib/supabase/service-env";
 
 type DecideInput = {
   actorId: string;
@@ -87,7 +86,7 @@ export async function decideMembershipRequest(input: DecideInput) {
 
   const { data, error } = await client.rpc("decide_registration_request", {
     p_actor_id: input.actorId,
-    p_request_id: input.requestId,
+    p_request_id: input.request_id,
     p_decision: input.decision,
     p_assigned_role: input.assignedRole ?? "",
     p_digest: digest,
@@ -130,6 +129,12 @@ export async function processMembershipMail() {
   if (error) throw new Error("Could not claim membership mail.");
 
   const completed = await Promise.allSettled((data ?? []).map(async (delivery) => {
+    // Check if user has active membership before sending email
+    const userHasActiveMembership = await hasActiveMembership(delivery.user_id);
+    if (userHasActiveMembership) {
+      return "skipped"; // Skip sending email if user already has active membership
+    }
+
     let result: "sent" | "retry" | "failed" = "failed";
     let errorCode = "invalid-payload";
     try {
@@ -175,4 +180,12 @@ export async function processMembershipMail() {
     processed: completed.length,
     sent: completed.filter((delivery) => delivery.status === "fulfilled" && delivery.value === "sent").length,
   };
+}
+
+// Add this function to check if user has active membership
+async function hasActiveMembership(userId: string): Promise<boolean> {
+  const client = serviceClient(requireMembershipServiceEnv());
+  const { data, error } = await client.from("memberships").select("status").eq("user_id", userId).maybeSingle();
+  if (error || !data) return false;
+  return data.status === "active";
 }
