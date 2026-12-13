@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { SurfaceHeader } from "@/app/[locale]/_components/surface-header";
@@ -42,13 +43,16 @@ async function ApprovalRequests({ locale, searchParams }: { locale: Locale; sear
     : null;
   const linkSelection = link && await validateMembershipDecisionLink(client, link) ? link : null;
   return (
-    <ApprovalPanel
-      deliveryUnavailable={deliveryQueryFailed}
-      invalidLink={(requestId !== undefined || decision !== undefined || proof !== undefined) && !linkSelection}
-      key={linkSelection ? `${linkSelection.requestId}:${linkSelection.decision}` : "queue"}
-      linkSelection={linkSelection}
-      requests={requests}
-    />
+    <>
+      <Link className="justify-self-start text-primary underline" href={`/${locale}/admin/users`}>{managedAuthText(locale, "Usuarios registrados")}</Link>
+      <ApprovalPanel
+        deliveryUnavailable={deliveryQueryFailed}
+        invalidLink={(requestId !== undefined || decision !== undefined || proof !== undefined) && !linkSelection}
+        key={linkSelection ? `${linkSelection.requestId}:${linkSelection.decision}` : "queue"}
+        linkSelection={linkSelection}
+        requests={requests}
+      />
+    </>
   );
 }
 

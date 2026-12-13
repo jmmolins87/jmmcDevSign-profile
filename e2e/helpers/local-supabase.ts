@@ -47,6 +47,15 @@ export function readLocalSupabaseStatus() {
   return localStatus ??= loadLocalSupabaseStatus();
 }
 
+export function ageLocalActivationCode(requestId: string) {
+  if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/u.test(requestId)) throw new Error("Invalid test request identifier.");
+  runLocalSupabase(["db", "query", "--local", `
+    update private.verification_challenges
+    set created_at = created_at - interval '61 seconds', expires_at = expires_at - interval '61 seconds'
+    where request_id = '${requestId}' and consumed_at is null and invalidated_at is null
+  `]);
+}
+
 export async function createConfirmedLocalAccount({ role }: { role?: TestRole } = {}) {
   const { apiUrl, secretKey } = readLocalSupabaseStatus();
   const client = createClient(apiUrl, secretKey, {

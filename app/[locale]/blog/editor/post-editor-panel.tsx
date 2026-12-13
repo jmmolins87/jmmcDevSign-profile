@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 
-import { Badge, Button, CardMeta, Drawer, InputField, Modal } from "@/app/components/ui";
+import { Badge, Button, CardMeta, Drawer, InputField, Modal, Tabs } from "@/app/components/ui";
 import type { UserRole } from "@/app/[locale]/auth/roles";
-import { calculatePostTelemetry, type PostDraft, type PostStatus, type PostValidationErrors } from "@/app/[locale]/blog/domain";
+import { calculatePostTelemetry, type CoverAsset, type PostDraft, type PostStatus, type PostValidationErrors } from "@/app/[locale]/blog/domain";
 import { usePostEditor, type PublicationOptions } from "@/app/[locale]/blog/editor/use-post-editor";
 import { MarkdownRenderer } from "@/app/[locale]/blog/markdown/markdown-renderer";
 import type { EditorialCatalog, PostEditorOperations, PostSnapshot } from "@/app/[locale]/blog/repositories/post-repository";
@@ -18,6 +18,12 @@ const statusLabels: Record<PostStatus, string> = {
   scheduled: "Programado",
   published: "Publicado",
 };
+
+const catalogSections: readonly { id: string; label: string; statuses: readonly PostStatus[] }[] = [
+  { id: "drafts", label: "Borradores", statuses: ["draft", "review"] },
+  { id: "scheduled", label: "Programadas", statuses: ["scheduled"] },
+  { id: "published", label: "Publicadas", statuses: ["published"] },
+];
 
 type DeleteTarget = "cover" | "post";
 
@@ -35,6 +41,7 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [clipboardStatus, setClipboardStatus] = useState("");
+  const [coverUpload, setCoverUpload] = useState({ pending: false, error: false, message: "" });
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const postSelectorRef = useRef<HTMLSelectElement>(null);
 
@@ -75,7 +82,30 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
     textarea.setSelectionRange(start + before.length, start + before.length + selectedText.length);
   }
 
-  const actionDisabled = !draft || editor.busy || editor.conflict;
+  async function uploadCover(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setCoverUpload({ pending: true, error: false, message: "Subiendo portada…" });
+    try {
+      const response = await fetch("/api/editorial/covers", { method: "POST", body: new FormData(form) });
+      const { cover, message } = await response.json() as { cover?: CoverAsset; message?: string };
+      if (!response.ok || !cover) {
+        setCoverUpload({ pending: false, error: true, message: message ?? "No se pudo subir la portada." });
+        return;
+      }
+      editor.addCover(cover);
+      change("coverAssetId", cover.id);
+      form.reset();
+      setCoverUpload({ pending: false, error: false, message: "Portada subida y seleccionada." });
+    } catch {
+      setCoverUpload({ pending: false, error: true, message: "No se pudo subir la portada. Inténtalo de nuevo." });
+    }
+  }
+
+  const changingPost = editor.busy || coverUpload.pending;
+  const actionDisabled = !draft || changingPost || editor.conflict;
+  const selectedSection = record ? catalogSections.find(({ statuses }) => statuses.includes(record.post.status))?.id : undefined;
+  const scheduleFormatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
   const controls = (
     <>
       <header className="grid gap-space-md border-y border-border bg-surface-container-lowest px-space-md py-space-sm sm:flex sm:flex-wrap sm:items-center sm:justify-between" data-command-bar>
@@ -97,29 +127,45 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
         </div>
       </header>
       {catalog ? (
-        <div className="flex flex-wrap items-end gap-space-sm border border-border bg-surface-container-low px-space-md py-space-sm">
-          <div className="grid min-w-0 grow gap-space-xs">
-            <label className="font-mono text-mono-code uppercase text-on-surface-variant" htmlFor="editor-post">Publicación activa</label>
-            <select
-              className="min-h-11 w-full min-w-0 border border-border bg-surface-container px-space-md font-mono text-body-md text-on-surface focus:border-accent focus:outline-none"
-              disabled={editor.busy}
-              id="editor-post"
-              onChange={(event) => {
-                editor.select(event.target.value);
-                setClipboardStatus("");
-              }}
-              ref={postSelectorRef}
-              value={editor.selectedId ?? ""}
-            >
-              <option value="">Selecciona una publicación</option>
-              {catalog.posts.map(({ post }) => (
-                <option key={post.id} value={post.id}>
-                  {post.title || "Sin título"} · {statusLabels[post.status]} · {post.updatedAt.slice(0, 10)}
-                </option>
-              ))}
-            </select>
+        <div className="grid gap-space-md border border-border bg-surface-container-low px-space-md py-space-sm">
+          <div className="justify-self-start">
+            <Button disabled={changingPost} onClick={() => void editor.create()} variant="secondary">Nuevo borrador</Button>
           </div>
-          <Button disabled={editor.busy} onClick={() => void editor.create()} variant="secondary">Nuevo borrador</Button>
+          <Tabs ariaLabel="Catálogo editorial" defaultTabId={selectedSection} key={`${editor.selectedId ?? "catalog"}:${selectedSection ?? "drafts"}`}
+            items={catalogSections.map(({ id, label, statuses }) => {
+              const posts = catalog.posts.filter(({ post }) => statuses.includes(post.status));
+              return {
+                id,
+                label,
+                content: (
+                  <div className="grid gap-space-xs">
+                    <label className="font-mono text-mono-code uppercase text-on-surface-variant" htmlFor="editor-post">Publicación activa</label>
+                    <select
+                      className="min-h-11 w-full min-w-0 border border-border bg-surface-container px-space-md font-mono text-body-md text-on-surface focus:border-accent focus:outline-none"
+                      disabled={changingPost || posts.length === 0}
+                      id="editor-post"
+                      onChange={(event) => {
+                        editor.select(event.target.value);
+                        setClipboardStatus("");
+                        setCoverUpload({ pending: false, error: false, message: "" });
+                        requestAnimationFrame(() => postSelectorRef.current?.focus());
+                      }}
+                      ref={postSelectorRef}
+                      size={Math.min(posts.length + 1, 5)}
+                      value={posts.some(({ post }) => post.id === editor.selectedId) ? editor.selectedId ?? "" : ""}
+                    >
+                      <option value="">{posts.length ? "Selecciona una publicación" : "No hay publicaciones en este apartado"}</option>
+                      {posts.map(({ post, scheduledTitle }) => (
+                        <option key={post.id} value={post.id}>
+                          {(id === "scheduled" ? scheduledTitle ?? post.title : post.title) || "Sin título"} · {statusLabels[post.status]} · {post.scheduledAt ? `${scheduleFormatter.format(new Date(post.scheduledAt))} UTC` : post.updatedAt.slice(0, 10)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ),
+              };
+            })}
+          />
         </div>
       ) : null}
     </>
@@ -194,18 +240,27 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
 
             <div className="grid gap-space-sm">
               <div className="flex flex-wrap items-center justify-between gap-space-sm">
-                <label className="font-mono text-mono-code uppercase tracking-[0.12em] text-accent" htmlFor="post-cover">Portada local</label>
-                {coverAsset ? <Button onClick={() => setDeleteTarget("cover")} size="sm" variant="danger">Quitar portada</Button> : null}
+                <label className="font-mono text-mono-code uppercase tracking-[0.12em] text-accent" htmlFor="post-cover">Portada</label>
+                {coverAsset ? <Button disabled={coverUpload.pending} onClick={() => setDeleteTarget("cover")} size="sm" variant="danger">Quitar portada</Button> : null}
               </div>
               <select
                 className="min-h-11 w-full border border-border bg-surface-container px-space-md font-mono text-body-md uppercase text-on-surface focus:border-accent focus:outline-none"
                 id="post-cover"
+                disabled={coverUpload.pending}
                 onChange={(event) => change("coverAssetId", event.target.value || undefined)}
                 value={draft.coverAssetId ?? ""}
               >
                 <option value="">Sin portada</option>
                 {catalog.covers.map((asset) => <option key={asset.id} value={asset.id}>{asset.label}</option>)}
               </select>
+              <form className="grid gap-space-sm border border-border p-space-sm" key={draft.id} onSubmit={uploadCover}>
+                <InputField accept="image/png,image/jpeg,image/webp" description="PNG, JPG o WebP de hasta 4 MB." disabled={actionDisabled} label="Archivo de portada" name="image" required type="file" />
+                <InputField disabled={actionDisabled} label="Texto alternativo de la portada" maxLength={240} name="alt" required />
+                <Button className="justify-self-start" disabled={actionDisabled} size="sm" type="submit" variant="secondary">
+                  {coverUpload.pending ? "Subiendo portada…" : "Subir portada"}
+                </Button>
+                {coverUpload.message ? <p className={coverUpload.error ? "text-error" : "text-on-surface-variant"} role={coverUpload.error ? "alert" : "status"}>{coverUpload.message}</p> : null}
+              </form>
               <div className="relative aspect-[16/7] overflow-clip border border-border bg-surface-container-highest">
                 {coverAsset ? (
                   <Image alt={coverAsset.alt} className="object-cover" fill sizes="(min-width: 1024px) 60vw, 100vw" src={coverAsset.src} />

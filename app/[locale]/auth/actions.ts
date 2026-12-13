@@ -110,6 +110,7 @@ export async function signIn(_previous: AuthActionFeedback, form: FormData): Pro
   const client = await createServerSupabaseClient({ writeCookies: true });
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error) {
+    if (error.code === "user_banned") return failed("Tu cuenta está bloqueada.");
     const rejected = error.code === "invalid_credentials" || error.code === "email_not_confirmed";
     return failed(rejected ? "Comprueba tus credenciales y confirma tu correo antes de iniciar sesión." : unavailable);
   }

@@ -8,7 +8,7 @@ vi.mock("@/app/lib/supabase/server", () => ({ createServerSupabaseClient: vi.fn(
 
 const trusted = { sub: "identity-id", role: "authenticated", email: "editor@example.com", is_anonymous: false, user_metadata: { role: "admin" } };
 
-function createReader({ claims = trusted, authError = null as Error | null, membership = null as null | { role: string; status: string }, databaseError = null as Error | null } = {}) {
+function createReader({ claims = trusted, authError = null as Error | null, membership = null as null | { role: string; status: string }, databaseError = null as Error | null, available = true } = {}) {
   const getClaims = vi.fn(async () => ({
     data: claims ? { claims } : null,
     error: authError,
@@ -17,8 +17,9 @@ function createReader({ claims = trusted, authError = null as Error | null, memb
   const eq = vi.fn(() => ({ maybeSingle }));
   const select = vi.fn(() => ({ eq }));
   const from = vi.fn(() => ({ select }));
-  const client = { auth: { getClaims }, from } as unknown as SupabaseClient<Database>;
-  return { client, getClaims, from, eq };
+  const rpc = vi.fn(async () => ({ data: available, error: null }));
+  const client = { auth: { getClaims }, from, rpc } as unknown as SupabaseClient<Database>;
+  return { client, getClaims, from, eq, rpc };
 }
 
 describe("editorial authorization with Supabase", () => {
@@ -47,6 +48,13 @@ describe("editorial authorization with Supabase", () => {
     await expect(getEditorialAccess(client)).resolves.toEqual({
       status: "active", userId: trusted.sub, email: trusted.email, role,
     });
+  });
+
+  it("rejects an otherwise valid token from a blocked editorial account", async () => {
+    const { client, from, rpc } = createReader({ available: false, membership: { role: "editor", status: "active" } });
+    await expect(getEditorialAccess(client)).resolves.toEqual({ status: "blocked" });
+    expect(rpc).toHaveBeenCalledWith("editorial_session_available");
+    expect(from).not.toHaveBeenCalled();
   });
 
   it("keeps an upstream outage separate from anonymous access", async () => {

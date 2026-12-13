@@ -34,10 +34,11 @@ function toRepositoryError(code: string) {
 
 function readPost(value: unknown): EditorialPost {
   if (!value || typeof value !== "object") throw new PostRepositoryError("unavailable");
-  const { post, slugLocked, version } = value as Partial<EditorialPost>;
+  const { post, scheduledTitle, slugLocked, version } = value as Partial<EditorialPost>;
 
   if (
     typeof version !== "number" || !Number.isSafeInteger(version) || version < 0 ||
+    (scheduledTitle !== undefined && typeof scheduledTitle !== "string") ||
     typeof slugLocked !== "boolean" || !isPostDraft(post)
   ) {
     throw new PostRepositoryError("unavailable");
@@ -48,6 +49,7 @@ function readPost(value: unknown): EditorialPost {
       ...post,
       scheduledAt: post.scheduledAt ? new Date(post.scheduledAt).toISOString() : undefined,
     },
+    scheduledTitle,
     slugLocked,
     version,
   };

@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(40);
+select plan(43);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('931c17c3-1278-49ae-bb27-2fc0a17fb801', 'editor@example.test', now()),
@@ -35,10 +35,12 @@ select ok((select c.reloptions @> array['security_invoker=true'] from pg_class c
 set local role anon;
 select results_eq($$select slug from public.published_posts order by slug$$,
   $$values ('agentes-que-ejecutan-instruccion-ejecucion'), ('contrato-visual-tambien-es-arquitectura'),
-    ('figma-design-chatgpt-lienzo-compartido'), ('ocaso-microservicios-caoticos-monolito-modular'),
-    ('temporal-cloudflare-workers-fechas-zonas-horarias'), ('typescript-71-rc-contrato-compilador-runtime')$$,
+    ('figma-design-chatgpt-lienzo-compartido'), ('figma-variables-movimiento-prototipos'),
+    ('firefox-162-transiciones-entre-paginas'), ('ocaso-microservicios-caoticos-monolito-modular'),
+    ('temporal-cloudflare-workers-fechas-zonas-horarias'), ('typescript-71-rc-contrato-compilador-runtime'),
+    ('vercel-workflow-sdk-limites-frecuencia')$$,
   'anon sees the initial and weekly published slugs');
-select is((select count(*) from public.cover_assets), 6::bigint, 'cover metadata is public');
+select is((select count(*) from public.cover_assets where src like '/assets/%'), 9::bigint, 'seeded cover metadata is public');
 select throws_ok('select public.editorial_posts()', '42501', null, 'anon cannot enter the editor');
 select throws_ok('select working_revision_id from public.posts', '42501', null,
   'anon cannot read the private pointers of a public post');
@@ -98,6 +100,8 @@ update opened_posts set entry = public.publish_post((entry #>> '{post,id}')::uui
 insert into opened_posts select 'stale', entry from opened_posts where name = 'main';
 update opened_posts set entry = public.save_post((entry #>> '{post,id}')::uuid, (entry ->> 'version')::int,
   pg_temp.editorial_snapshot('Private later edit', 'spec-editorial')) where name = 'main';
+select is((select entry ->> 'scheduledTitle' from opened_posts where name = 'main'), 'Replacement schedule',
+  'the schedule retains its title even after the working revision changes');
 select throws_ok($$select public.save_post((entry #>> '{post,id}')::uuid, (entry ->> 'version')::int,
   pg_temp.editorial_snapshot('Stale edit', 'spec-editorial')) from opened_posts where name = 'stale'$$,
   '40001', 'Editorial version conflict', 'two sessions cannot overwrite the same revision silently');
@@ -166,13 +170,24 @@ update opened_posts set entry = public.publish_post((entry #>> '{post,id}')::uui
   null, jsonb_set(entry -> 'post', '{title}', '"Edited after seed"'::jsonb)) where name = 'seed';
 reset role;
 
+create temp table seed_counts as select
+  (select count(*) from public.published_posts) as posts,
+  (select count(*) from public.cover_assets) as covers;
 select private.seed_initial_published_posts();
 select private.seed_initial_published_posts();
 
-select is((select count(*) from public.published_posts), 6::bigint, 're-running the seed preserves all posts');
-select is((select count(*) from public.cover_assets), 6::bigint, 're-running the seed preserves all covers');
+select is((select count(*) from public.published_posts), (select posts from seed_counts), 're-running the seed preserves all posts');
+select is((select count(*) from public.cover_assets), (select covers from seed_counts), 're-running the seed preserves all covers');
 select is((select post ->> 'title' from public.published_posts where slug = 'contrato-visual-tambien-es-arquitectura'),
   'Edited after seed', 're-running the seed does not overwrite a newer publication');
+
+update auth.users set banned_until = now() + interval '1 day' where id = '931c17c3-1278-49ae-bb27-2fc0a17fb801';
+set local role authenticated;
+set local "request.jwt.claim.sub" = '931c17c3-1278-49ae-bb27-2fc0a17fb801';
+select is(public.editorial_session_available(), false, 'a banned user cannot use an existing editorial session');
+select throws_ok($$select public.save_post(null, null, '{}'::jsonb)$$, '42501',
+  'Active editorial membership is required', 'a banned editor cannot write with a still-valid identity claim');
+reset role;
 
 select * from finish();
 rollback;
