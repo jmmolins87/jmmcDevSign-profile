@@ -6,6 +6,7 @@ export type PostSnapshot = Pick<
 >;
 
 export type EditorialPost = {
+  scheduledTitle?: string;
   version: number;
   slugLocked: boolean;
   post: PostDraft;

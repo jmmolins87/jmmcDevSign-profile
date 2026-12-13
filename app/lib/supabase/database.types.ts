@@ -144,11 +144,17 @@ isOneToOne: false
 "editorial_posts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"editorial_session_available":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "publish_post":
 { Args: { "p_expected_version": number,"p_post_id": string,"p_scheduled_at"?: string,"p_snapshot"?: Json }; Returns: Json
                            },
 "record_denied_registration_decision":
 { Args: { "p_actor_id"?: string,"p_result": string }; Returns: undefined
+                           },
+"record_editorial_user_action":
+{ Args: { "p_actor_id": string,"p_user_id": string,"p_action": string,"p_result": string }; Returns: undefined
                            },
 "registration_email_status":
 { Args: { "p_request_id": string }; Returns: string

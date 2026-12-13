@@ -39,6 +39,7 @@ export function ProtectedSurface({ access, allowedRoles, children }: {
     <ErrorState
       action={<Link className={linkClass} href={href}>{t(denied ? "Volver al portfolio" : "Ir al acceso")}</Link>}
       message={t(anonymous ? "Necesitas iniciar sesión para abrir esta superficie."
+        : access.status === "blocked" ? "Tu cuenta está bloqueada."
         : denied ? "Tu perfil no tiene permisos para esta superficie." : "Tu cuenta necesita una membresía activa para abrir esta superficie.")}
       title={t(anonymous ? "Sesión requerida" : "Acceso no autorizado")}
     />

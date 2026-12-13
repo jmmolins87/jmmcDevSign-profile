@@ -20,6 +20,21 @@ const thirdPublishedSlug = "contrato-visual-tambien-es-arquitectura";
 const publishedCoverAlt = "Estructura brutalista de hormigón con diagonales geométricas y sombras duras";
 const weeklyPosts = [
   {
+    slug: "figma-variables-movimiento-prototipos",
+    title: /^Figma lleva las variables de movimiento/u,
+    source: "https://www.figma.com/release-notes/#:~:text=Prototype%20with%20more%20creative%20control",
+  },
+  {
+    slug: "firefox-162-transiciones-entre-paginas",
+    title: /^Firefox 162 incorpora transiciones/u,
+    source: "https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Releases/162",
+  },
+  {
+    slug: "vercel-workflow-sdk-limites-frecuencia",
+    title: /^Workflow SDK permite repartir/u,
+    source: "https://vercel.com/changelog/workflow-sdk-adds-durable-rate-limits",
+  },
+  {
     slug: "figma-design-chatgpt-lienzo-compartido",
     title: /^Figma Design en ChatGPT/u,
     source: "https://help.figma.com/hc/en-us/articles/45488977986455-Figma-Design-in-ChatGPT",
@@ -98,7 +113,7 @@ test.describe("post editor and public posts", () => {
       const cover = article.getByRole("img");
       await expect(cover).toHaveJSProperty("complete", true);
       await expect(cover).not.toHaveJSProperty("naturalWidth", 0);
-      await expect(article.getByRole("link", { name: /^(Anuncio|Documentación)/u })).toHaveAttribute("href", source);
+      await expect(article.locator(`a[href="${source}"]`)).toBeVisible();
     }
   });
 
@@ -135,6 +150,8 @@ test.describe("post editor and public posts", () => {
     await signInLocalAccount(page, editor);
     await page.goto("/es/blog/editor");
     const selector = page.getByLabel("Publicación activa");
+    await expect(page.getByRole("heading", { name: "No hay una pieza activa" })).toBeVisible();
+    await page.getByRole("tab", { name: "Publicadas" }).click();
     await expect(selector.getByRole("option", { name: /El ocaso de los microservicios caóticos/u })).toBeAttached();
     await page.getByRole("button", { name: "Nuevo borrador" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Nuevo borrador creado." })).toBeVisible();
@@ -147,6 +164,7 @@ test.describe("post editor and public posts", () => {
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Borrador guardado." })).toBeVisible();
     await page.reload();
+    await expect(page.getByRole("heading", { name: "No hay una pieza activa" })).toBeVisible();
     await selector.selectOption(id);
     await expect(title).toHaveValue("Borrador incompleto");
     expect((await page.request.get(path)).status()).toBe(404);
@@ -163,6 +181,19 @@ test.describe("post editor and public posts", () => {
     await selector.selectOption(id);
     await expect(title).toHaveValue("Versión autoguardada");
 
+    const coverAlt = `Portada editorial de prueba ${slug}`;
+    await page.getByLabel("Archivo de portada").setInputFiles("public/assets/icon-512.png");
+    await page.getByLabel("Texto alternativo de la portada").fill(coverAlt);
+    await page.getByRole("button", { name: "Subir portada" }).click();
+    await expect(page.getByText("Portada subida y seleccionada.")).toBeVisible();
+    await expect(page.getByRole("img", { name: coverAlt })).toBeVisible();
+    await expect(page.getByRole("img", { name: coverAlt })).not.toHaveJSProperty("naturalWidth", 0);
+    await page.getByRole("button", { name: "Guardar borrador" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Borrador guardado." })).toBeVisible();
+    await page.reload();
+    await selector.selectOption(id);
+    await expect(page.getByRole("img", { name: coverAlt })).toBeVisible();
+
     const secondContext = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
     try {
       const secondPage = await secondContext.newPage();
@@ -175,7 +206,9 @@ test.describe("post editor and public posts", () => {
       await expect(page.getByRole("status").filter({ hasText: "Documento publicado." })).toBeVisible();
       const published = await page.request.get(path);
       expect(published.status()).toBe(200);
-      expect(await published.text()).toContain("Versión pública");
+      const markup = await published.text();
+      expect(markup).toContain("Versión pública");
+      expect(markup).toContain(coverAlt);
 
       const conflictingTitle = secondPage.getByLabel("Título editorial");
       await conflictingTitle.fill("Texto local de la segunda sesión");
@@ -202,6 +235,8 @@ test.describe("post editor and public posts", () => {
     await closeInspector(page);
     await page.getByRole("button", { name: "Programar", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Publicación programada." })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Programadas" })).toHaveAttribute("aria-selected", "true");
+    await expect(selector.getByRole("option", { name: /Cambios privados · Programado.*UTC/u })).toBeAttached();
 
     const secondSchedule = await openInspector(page);
     await secondSchedule.getByLabel("Fecha programada (UTC)").fill("2099-12-02T09:00:00.000Z");
@@ -226,6 +261,8 @@ test.describe("post editor and public posts", () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow).toBe(false);
 
+    await page.getByRole("button", { name: "Nuevo borrador" }).click();
+    await expect(page.getByLabel("Título editorial")).toHaveValue("");
     await selector.focus();
     await expect(selector).toBeFocused();
     if (isMobileEditor(page)) {

@@ -5,6 +5,7 @@ import {
   POST_ACCESS,
   POST_RIGHTS,
   validatePostForPublishing,
+  type CoverAsset,
   type PostValidationErrors,
   type PublishMode,
 } from "@/app/[locale]/blog/domain";
@@ -57,7 +58,7 @@ function toSnapshot(post: PostSnapshot): PostSnapshot {
 
 export function usePostEditor(initialCatalog: EditorialCatalog | null, operations: PostEditorOperations) {
   const [catalog, setCatalog] = useState(initialCatalog);
-  const [selectedId, setSelectedId] = useState(initialCatalog?.posts[0]?.post.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, PendingDraft>>({});
   const [publicationOptions, setPublicationOptions] = useState<Record<string, PublicationOptions>>({});
   const [conflicts, setConflicts] = useState<Record<string, true>>({});
@@ -100,6 +101,13 @@ export function usePostEditor(initialCatalog: EditorialCatalog | null, operation
     setPublicationOptions((current) => ({ ...current, [record.post.id]: next }));
     setErrors((current) => ({ ...current, scheduledAt: undefined }));
     if (snapshot && !busyRef.current) setFeedback({ phase: "editing", message: "Cambios sin guardar." });
+  }
+
+  function addCover(asset: CoverAsset) {
+    setCatalog((current) => current && {
+      ...current,
+      covers: [...current.covers.filter(({ id }) => id !== asset.id), asset],
+    });
   }
 
   const perform = useCallback(async <T,>(
@@ -243,7 +251,7 @@ export function usePostEditor(initialCatalog: EditorialCatalog | null, operation
     }
 
     const remains = result.data.posts.some(({ post }) => post.id === selectedId);
-    select(remains ? selectedId ?? "" : result.data.posts[0]?.post.id ?? "");
+    select(remains ? selectedId ?? "" : "");
     setFeedback({ phase: "ready", message: "Catálogo actualizado." });
   }
 
@@ -289,6 +297,7 @@ export function usePostEditor(initialCatalog: EditorialCatalog | null, operation
   }
 
   return {
+    addCover,
     busy,
     cancelSchedule,
     catalog,

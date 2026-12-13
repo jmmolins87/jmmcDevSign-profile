@@ -110,13 +110,14 @@ select lives_ok($$select public.complete_email_delivery(id, lease_id, 'retry', '
   'a transient delivery failure can be retried');
 reset role;
 
-select is((select result from private.audit_events where action = 'decision-denied'), 'invalid-input',
+select is((select result from private.audit_events where action = 'decision-denied' and created_at >= transaction_timestamp()), 'invalid-input',
   'the stored result contains a fixed category rather than supplied text');
 select is((select status::text from public.memberships where user_id = '5db87197-0d49-4ef5-92ba-64b6f046af03'),
   'pending', 'approval and failed email leave activation pending');
 select is((select count(*) from private.verification_challenges), 2::bigint,
   'there is one challenge per approval and none for rejection');
-select is((select count(*) from private.audit_events where action in ('approve', 'reject')), 5::bigint,
+select is((select count(*) from private.audit_events where action in ('approve', 'reject')
+  and entity_id in (select id from request_ids)), 5::bigint,
   'decision retries and denied attempts are audited');
 
 set local role authenticated;

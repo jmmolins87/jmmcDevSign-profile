@@ -64,24 +64,32 @@ function createOperations(posts: readonly PostDraft[] = [draft, published]) {
   return { catalog, operations };
 }
 
-function setupEditor(posts?: readonly PostDraft[]) {
+function setupEditor(posts?: readonly PostDraft[], openDraft = true) {
   const setup = createOperations(posts);
   render(<PostEditorPanel initialCatalog={setup.catalog} operations={setup.operations} role="editor" />);
+  if (openDraft) fireEvent.change(screen.getByLabelText("Publicación activa"), { target: { value: draft.id } });
   return setup;
 }
 
 describe("PostEditorPanel", () => {
-  it("opens one record from the editorial catalog, exposes its status and keeps its slug fixed", async () => {
+  it("starts with no active post and opens records explicitly from their catalog section", async () => {
     const user = userEvent.setup();
-    setupEditor();
+    const scheduled: PostDraft = { ...draft, id: "scheduled-draft", title: "Una portada programada", status: "scheduled", scheduledAt: "2099-12-01T09:00:00Z" };
+    const { operations } = setupEditor([published, draft, scheduled], false);
 
     expect(screen.getByLabelText("Sesión activa")).toHaveTextContent("SESIÓN ACTIVA / editor");
     const selector = screen.getByLabelText("Publicación activa");
-    expect(within(selector).getAllByRole("option")).toHaveLength(3);
+    expect(within(selector).getAllByRole("option")).toHaveLength(2);
     expect(within(selector).getByRole("option", { name: /Borrador · 2026-11-14/u })).toBeVisible();
-    expect(screen.getByLabelText("Título editorial")).toHaveValue(draft.title);
+    expect(screen.queryByLabelText("Título editorial")).not.toBeInTheDocument();
+    expect(operations.create).not.toHaveBeenCalled();
 
-    await user.selectOptions(selector, published.id);
+    await user.click(screen.getByRole("tab", { name: "Programadas" }));
+    expect(screen.getByRole("option", { name: /Una portada programada · Programado.*UTC/u })).toBeVisible();
+    expect(screen.queryByLabelText("Título editorial")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Publicadas" }));
+    await user.selectOptions(screen.getByLabelText("Publicación activa"), published.id);
     expect(screen.getByLabelText("Título editorial")).toHaveValue(published.title);
     expect(screen.getByLabelText("Slug público")).toHaveAttribute("readonly");
   });
@@ -114,9 +122,9 @@ describe("PostEditorPanel", () => {
     const user = userEvent.setup();
     setupEditor();
 
-    await user.selectOptions(screen.getByLabelText("Portada local"), "cover-architecture");
+    await user.selectOptions(screen.getByLabelText("Portada", { exact: true }), "cover-architecture");
 
-    expect(screen.getByLabelText("Portada local")).toHaveValue("cover-architecture");
+    expect(screen.getByLabelText("Portada", { exact: true })).toHaveValue("cover-architecture");
     expect(screen.getByAltText("Estructura brutalista de hormigón con diagonales geométricas y sombras duras")).toBeInTheDocument();
   });
 
@@ -154,7 +162,7 @@ describe("PostEditorPanel", () => {
 
     await user.click(screen.getByRole("button", { name: "Quitar portada" }));
     await user.click(within(screen.getByRole("dialog", { name: "Eliminar portada" })).getByRole("button", { name: "Confirmar eliminación" }));
-    expect(screen.getByLabelText("Portada local")).toHaveValue("");
+    expect(screen.getByLabelText("Portada", { exact: true })).toHaveValue("");
 
     await user.click(screen.getByRole("button", { name: "Retirar documento" }));
     expect(operations.remove).not.toHaveBeenCalled();

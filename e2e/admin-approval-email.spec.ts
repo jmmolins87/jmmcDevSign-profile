@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { localMailLink, requireLocalSite, waitForLocalMail } from "./helpers/local-mail";
-import { createConfirmedLocalAccount, readLocalSupabaseStatus, signInLocalAccount } from "./helpers/local-supabase";
+import { ageLocalActivationCode, createConfirmedLocalAccount, readLocalSupabaseStatus, signInLocalAccount } from "./helpers/local-supabase";
 
 const mailRecipient = process.env.ADMIN_NOTIFICATION_EMAIL || "admin@jmmcdevsign.es";
 
@@ -24,6 +24,10 @@ async function disposeRegisteredAccount(email: string) {
     const { error: deletionError } = await service.auth.admin.deleteUser(account.id);
     if (deletionError) throw new Error("The local signup fixture could not be cleaned up.");
   }
+}
+
+function readActivationCode(mail: { HTML: string; Text: string }) {
+  return mail.Text.match(/^\d{6}$/m)?.[0] ?? mail.HTML.match(/<strong>(\d{6})<\/strong>/)?.[1];
 }
 
 test("confirmed signup receives admin review and activates using the emailed code", async ({ page, browser, request, baseURL }) => {
@@ -71,8 +75,10 @@ test("confirmed signup receives admin review and activates using the emailed cod
       await adminPage.goto(reviewLink.href);
       const review = adminPage.getByRole("region", { name: "Confirmar aprobación" });
       await expect(review).toBeVisible();
-      await page.goto("/es/login");
-      await expect(page.getByRole("heading", { name: "Solicitud recibida" })).toBeVisible();
+      await page.goto("/es");
+      await page.getByRole("link", { name: "[ Acceder ]", exact: true }).click();
+      const accessDialog = page.getByRole("dialog", { name: "Acceso al sistema" });
+      await expect(accessDialog.getByRole("heading", { name: "Solicitud recibida" })).toBeVisible();
 
       await review.getByRole("combobox", { name: "Rol asignado" }).selectOption("revisor");
       await review.getByRole("button", { name: "Confirmar aprobación" }).click();
@@ -83,11 +89,26 @@ test("confirmed signup receives admin review and activates using the emailed cod
       const activation = await waitForLocalMail(request, email, /Tu código de acceso editorial/);
       expect(activation.HTML).toContain("max-width:600px");
       expect(activation.HTML).toContain("El código caduca en diez minutos.");
-      const code = activation.Text.match(/^\d{6}$/m)?.[0] ?? activation.HTML.match(/<strong>(\d{6})<\/strong>/)?.[1];
-      if (!code) throw new Error("The local activation mail lacks a six-digit code.");
+      const originalCode = readActivationCode(activation);
+      if (!originalCode) throw new Error("The local activation mail lacks a six-digit code.");
 
-      await page.reload();
-      await expect(page.getByRole("heading", { name: "Verifica tu cuenta" })).toBeVisible();
+      ageLocalActivationCode(reviewLink.searchParams.get("requestId") ?? "");
+      await adminPage.goto(new URL("/es/admin/users", site).href);
+      const userRow = adminPage.getByRole("row").filter({ hasText: email });
+      await userRow.getByRole("button", { name: "Reenviar código" }).click();
+      await expect(adminPage.getByText("Hemos programado el envío de un nuevo código.")).toBeVisible();
+      let code: string | undefined;
+      await expect.poll(async () => {
+        code = readActivationCode(await waitForLocalMail(request, email, /Tu código de acceso editorial/));
+        return Boolean(code && code !== originalCode);
+      }).toBe(true);
+      if (!code) throw new Error("The replacement activation code did not arrive.");
+
+      await accessDialog.getByRole("button", { name: "Actualizar estado" }).click();
+      await expect(accessDialog.getByRole("heading", { name: "Verifica tu cuenta" })).toBeVisible();
+      await page.getByLabel("Código de verificación").fill(originalCode);
+      await page.getByRole("button", { name: "Activar cuenta" }).click();
+      await expect(page.getByText("El código no coincide.")).toBeVisible();
       await page.getByLabel("Código de verificación").fill(code);
       await page.getByRole("button", { name: "Activar cuenta" }).click();
       await expect(page.getByText("SESIÓN ACTIVA", { exact: true })).toBeVisible();
@@ -101,6 +122,53 @@ test("confirmed signup receives admin review and activates using the emailed cod
     }
   } finally {
     await disposeRegisteredAccount(email);
+  }
+});
+
+test("an administrator can block, restore and delete an editor without deleting their draft", async ({ page, browser }) => {
+  const editor = await createConfirmedLocalAccount({ role: "editor" });
+  const admin = await createConfirmedLocalAccount({ role: "admin" });
+  const adminPage = await browser.newPage();
+  let deleted = false;
+  try {
+    await signInLocalAccount(page, editor);
+    await page.goto("/es/admin/users");
+    await expect(page.getByRole("heading", { name: "Acceso no autorizado" })).toBeVisible();
+    await page.goto("/es/blog/editor");
+    await page.getByRole("button", { name: "Nuevo borrador" }).click();
+    const title = page.getByLabel("Título editorial");
+    const draftTitle = `Borrador conservado ${randomUUID()}`;
+    await title.fill(draftTitle);
+    await page.getByRole("button", { name: "Guardar borrador" }).click();
+    await expect(page.getByText("Borrador guardado.")).toBeVisible();
+    const postId = await page.getByLabel("Publicación activa").inputValue();
+
+    await signInLocalAccount(adminPage, admin);
+    await adminPage.getByRole("link", { name: "Usuarios registrados" }).click();
+    await expect(adminPage.getByRole("row").filter({ hasText: admin.email }).getByText("Cuenta protegida")).toBeVisible();
+    const row = adminPage.getByRole("row").filter({ hasText: editor.email });
+    await row.getByRole("button", { name: "Bloquear", exact: true }).click();
+    await expect(row.getByText("Bloqueada", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Guardar borrador" }).click();
+    await expect(page.getByText(/Tu sesión no tiene permiso para guardar/)).toBeVisible();
+    await row.getByRole("button", { name: "Desbloquear" }).click();
+    await expect(row.getByText("Activa", { exact: true })).toBeVisible();
+
+    await row.getByRole("button", { name: "Eliminar cuenta" }).click();
+    const confirmation = adminPage.getByRole("dialog", { name: "Eliminar cuenta" });
+    await confirmation.getByLabel("Identificador de la cuenta").fill(editor.email);
+    await confirmation.getByRole("button", { name: "Confirmar eliminación" }).click();
+    await expect(adminPage.getByText("Cuenta eliminada.")).toBeVisible();
+    deleted = true;
+    await expect(row).toHaveCount(0);
+
+    await adminPage.goto(new URL("/es/blog/editor", adminPage.url()).href);
+    await adminPage.getByLabel("Publicación activa").selectOption(postId);
+    await expect(adminPage.getByLabel("Título editorial")).toHaveValue(draftTitle);
+  } finally {
+    await adminPage.close();
+    await admin.dispose();
+    if (!deleted) await editor.dispose();
   }
 });
 

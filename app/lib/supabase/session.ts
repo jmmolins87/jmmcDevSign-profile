@@ -10,11 +10,13 @@ import { createServerSupabaseClient } from "@/app/lib/supabase/server";
 export type VerifiedIdentity =
   | { status: "anonymous" }
   | { status: "unavailable" }
+  | { status: "blocked" }
   | { status: "verified"; userId: string; email: string; sessionId: string | null };
 
 export type EditorialAccess =
   | { status: "anonymous" }
   | { status: "unavailable" }
+  | { status: "blocked" }
   | { status: "inactive"; userId: string; email: string; role: UserRole | null }
   | { status: "active"; userId: string; email: string; role: UserRole };
 
@@ -27,6 +29,9 @@ export async function getVerifiedIdentity(client: SupabaseClient<Database>): Pro
   if (error || typeof claims?.sub !== "string" || claims.role !== "authenticated" || claims.is_anonymous === true) {
     return { status: "anonymous" };
   }
+  const availability = await client.rpc("editorial_session_available");
+  if (availability.error) return { status: "unavailable" };
+  if (!availability.data) return { status: "blocked" };
   return {
     status: "verified",
     userId: claims.sub,

@@ -60,7 +60,7 @@ export function LoginModal({ flow = null, isIntercepted = false, onClose, state 
     safeDraft.current = { ...safeDraft.current, ...fields };
   }
 
-  const activeView = state.recovery || state.access.status === "active" || state.access.status === "unavailable" ? "status"
+  const activeView = state.recovery || state.access.status === "active" || state.access.status === "unavailable" || state.access.status === "blocked" ? "status"
     : state.access.status === "inactive" ? "pending" : credentialView;
   const signedIn = state.access.status === "active" || state.access.status === "inactive";
   const notice = flow === "confirmed" && signedIn ? { status: "success" as const, message: "Correo confirmado." }
@@ -98,7 +98,12 @@ export function LoginModal({ flow = null, isIntercepted = false, onClose, state 
           </div>
         )}
         register={<RegistrationPanel initialDraft={restoredDraft ?? undefined} onSafeDraftChange={updateDraft} />}
-        status={state.recovery ? <ResetPasswordPanel /> : state.access.status === "active" ? <SessionPanel access={state.access} /> : (
+        status={state.recovery ? <ResetPasswordPanel /> : state.access.status === "active" ? <SessionPanel access={state.access} /> : state.access.status === "blocked" ? (
+          <div className="grid gap-space-md">
+            <AuthFeedback feedback={{ status: "error", message: "Tu cuenta está bloqueada." }} />
+            <SignOutForm />
+          </div>
+        ) : (
           <div className="grid gap-space-md">
             <AuthFeedback feedback={{ status: "error", message: "El servicio de acceso no está disponible en este momento. Inténtalo de nuevo." }} />
             <RefreshAuthStatus />

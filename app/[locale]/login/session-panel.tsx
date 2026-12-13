@@ -41,7 +41,10 @@ export function SessionPanel({ access }: { access: Extract<EditorialAccess, { st
       <div className="grid gap-space-sm text-body-md">
         <Link className="text-primary underline" href={localePath("/es/blog/editor", locale)}>{t("Abrir el editor")}</Link>
         {access.role === "admin" ? (
-          <Link className="text-primary underline" href={localePath("/es/admin/approval", locale)}>{t("Revisar solicitudes")}</Link>
+          <>
+            <Link className="text-primary underline" href={localePath("/es/admin/approval", locale)}>{t("Revisar solicitudes")}</Link>
+            <Link className="text-primary underline" href={localePath("/es/admin/users", locale)}>{t("Usuarios registrados")}</Link>
+          </>
         ) : null}
       </div>
       <SignOutForm />
