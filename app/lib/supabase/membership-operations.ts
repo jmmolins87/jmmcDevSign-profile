@@ -11,7 +11,6 @@ import {
 } from "@/app/lib/supabase/membership-crypto";
 import { renderActivationMail, renderRequestMail, sendMembershipMail } from "@/app/lib/supabase/membership-mail";
 import { requireMembershipMailEnv, requireMembershipServiceEnv } from "@/app/lib/supabase/service-env";
-import { requireMembershipMailEnv } from "@/app/lib/supabase/service-env";
 
 type DecideInput = {
   actorId: string;
