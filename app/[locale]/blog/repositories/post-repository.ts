@@ -2,7 +2,7 @@ import type { CoverAsset, PostDraft } from "@/app/[locale]/blog/domain";
 
 export type PostSnapshot = Pick<
   PostDraft,
-  "title" | "slug" | "excerpt" | "bodyMarkdown" | "category" | "tags" | "coverAssetId" | "access" | "rights"
+  "title" | "slug" | "excerpt" | "bodyMarkdown" | "category" | "tags" | "english" | "coverAssetId" | "access" | "rights"
 >;
 
 export type EditorialPost = {

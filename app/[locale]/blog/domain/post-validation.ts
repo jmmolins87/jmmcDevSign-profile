@@ -14,7 +14,7 @@ function isFutureUtcDate(value: string, now: Date): boolean {
 }
 
 export function validatePostForPublishing(
-  post: Pick<PostDraft, "title" | "slug" | "category" | "tags" | "excerpt" | "publishMode" | "scheduledAt">,
+  post: Pick<PostDraft, "title" | "slug" | "category" | "tags" | "excerpt" | "english" | "publishMode" | "scheduledAt">,
   now = new Date(),
 ): PostValidationResult {
   const errors: PostValidationErrors = {};
@@ -31,6 +31,9 @@ export function validatePostForPublishing(
   }
   if (post.excerpt.length > POST_EXCERPT_MAX_LENGTH) {
     errors.excerpt = `El resumen no puede superar ${POST_EXCERPT_MAX_LENGTH} caracteres.`;
+  }
+  if ((post.english?.excerpt?.length ?? 0) > POST_EXCERPT_MAX_LENGTH) {
+    errors.excerptEn = `El resumen en inglés no puede superar ${POST_EXCERPT_MAX_LENGTH} caracteres.`;
   }
   if (post.publishMode === "scheduled" && (!post.scheduledAt || !isFutureUtcDate(post.scheduledAt, now))) {
     errors.scheduledAt = "La fecha programada debe ser futura y estar expresada en UTC.";

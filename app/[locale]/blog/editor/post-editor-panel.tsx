@@ -6,7 +6,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 
 import { Badge, Button, CardMeta, Drawer, InputField, Modal, Tabs } from "@/app/components/ui";
 import type { UserRole } from "@/app/[locale]/auth/roles";
-import { calculatePostTelemetry, type CoverAsset, type PostDraft, type PostStatus, type PostValidationErrors } from "@/app/[locale]/blog/domain";
+import { calculatePostTelemetry, type CoverAsset, type PostDraft, type PostStatus, type PostTranslation, type PostValidationErrors } from "@/app/[locale]/blog/domain";
 import { usePostEditor, type PublicationOptions } from "@/app/[locale]/blog/editor/use-post-editor";
 import { MarkdownRenderer } from "@/app/[locale]/blog/markdown/markdown-renderer";
 import type { EditorialCatalog, PostEditorOperations, PostSnapshot } from "@/app/[locale]/blog/repositories/post-repository";
@@ -42,6 +42,7 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [clipboardStatus, setClipboardStatus] = useState("");
   const [coverUpload, setCoverUpload] = useState({ pending: false, error: false, message: "" });
+  const [englishTagsInput, setEnglishTagsInput] = useState<{ postId: string; parsed: string; text: string } | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const postSelectorRef = useRef<HTMLSelectElement>(null);
 
@@ -80,6 +81,19 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
     change("bodyMarkdown", nextBody);
     textarea.focus();
     textarea.setSelectionRange(start + before.length, start + before.length + selectedText.length);
+  }
+
+  function changeEnglish(field: keyof PostTranslation, value: string | string[]) {
+    if (!draft) return;
+    const english: PostTranslation = { ...draft.english, [field]: value };
+    for (const key of Object.keys(english) as (keyof PostTranslation)[]) {
+      const entry = english[key];
+      if (entry === undefined || (typeof entry === "string" && !entry.trim()) ||
+        (Array.isArray(entry) && entry.every((tag) => !tag.trim()))) {
+        delete english[key];
+      }
+    }
+    change("english", Object.keys(english).length > 0 ? english : undefined);
   }
 
   async function uploadCover(event: FormEvent<HTMLFormElement>) {
@@ -292,6 +306,44 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
               </div>
             </div>
           </div>
+          <fieldset className="grid gap-space-md border-t border-border pt-space-lg">
+            <legend className="font-mono text-mono-code uppercase tracking-[0.12em] text-accent">Versión en inglés (opcional)</legend>
+            <p className="text-body-sm text-on-surface-variant">Se muestra en la web en inglés. Los campos vacíos usan el contenido en español.</p>
+            <InputField id="post-title-en" label="Título editorial (EN)" onChange={(event) => changeEnglish("title", event.target.value)} value={draft.english?.title ?? ""} />
+            <div className="grid gap-space-md sm:grid-cols-2">
+              <InputField id="post-category-en" label="Categoría (EN)" onChange={(event) => changeEnglish("category", event.target.value)} value={draft.english?.category ?? ""} />
+              <InputField description="Separa los tags con comas." id="post-tags-en" label="Tags (EN)" onChange={(event) => {
+                const text = event.target.value;
+                const parsed = text.split(",").map((tag) => tag.trim()).filter(Boolean);
+                setEnglishTagsInput({ postId: draft.id, parsed: parsed.join(", "), text });
+                changeEnglish("tags", parsed);
+              }} value={englishTagsInput?.postId === draft.id && englishTagsInput.parsed === (draft.english?.tags?.join(", ") ?? "") ? englishTagsInput.text : draft.english?.tags?.join(", ") ?? ""} />
+            </div>
+            <div className="grid gap-space-sm">
+              <label className="font-headline text-label-caps uppercase tracking-[0.08em] text-primary" htmlFor="post-excerpt-en">Resumen SEO / RSS (EN)</label>
+              <textarea
+                aria-describedby={validationErrors.excerptEn ? "post-excerpt-en-length post-excerpt-en-error" : "post-excerpt-en-length"}
+                aria-invalid={validationErrors.excerptEn ? "true" : undefined}
+                className="min-h-24 w-full resize-y border border-border-strong bg-surface-low px-space-md py-space-sm font-mono text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-state-focus focus:outline-none"
+                id="post-excerpt-en"
+                onChange={(event) => changeEnglish("excerpt", event.target.value)}
+                rows={3}
+                value={draft.english?.excerpt ?? ""}
+              />
+              <span className="font-mono text-[0.6875rem] uppercase text-on-surface-variant" id="post-excerpt-en-length">{draft.english?.excerpt?.length ?? 0} / 160 caracteres</span>
+              {validationErrors.excerptEn ? <span className="text-body-sm text-error" id="post-excerpt-en-error" role="alert">{validationErrors.excerptEn}</span> : null}
+            </div>
+            <InputField id="post-cover-alt-en" label="Texto alternativo de la portada (EN)" maxLength={240} onChange={(event) => changeEnglish("coverAlt", event.target.value)} value={draft.english?.coverAlt ?? ""} />
+            <div className="grid gap-space-sm">
+              <label className="font-mono text-mono-code uppercase tracking-[0.12em] text-accent" htmlFor="post-body-en">Cuerpo Markdown (EN)</label>
+              <textarea
+                className="min-h-80 w-full resize-y border border-border bg-surface-container px-space-md py-space-md font-mono text-body-md leading-relaxed text-on-surface placeholder:text-on-surface-variant focus:border-accent focus:outline-none"
+                id="post-body-en"
+                onChange={(event) => changeEnglish("bodyMarkdown", event.target.value)}
+                value={draft.english?.bodyMarkdown ?? ""}
+              />
+            </div>
+          </fieldset>
           <div className="flex flex-wrap items-center justify-between gap-space-sm border-t border-border pt-space-md font-mono text-mono-code uppercase text-on-surface-variant">
             <span>{`{ STATUS: ${statusLabels[draft.status].toUpperCase()} }`}</span>
             <span>{`{ UPDATED: ${draft.updatedAt} }`}</span>

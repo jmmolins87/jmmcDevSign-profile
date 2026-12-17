@@ -5,12 +5,11 @@ import type { Metadata } from "next";
 import { cache } from "react";
 
 import { CardMeta } from "@/app/components/ui";
-import { calculatePostTelemetry, type PostDraft } from "@/app/[locale]/blog/domain";
+import { calculatePostTelemetry, localizedPostContent, type PostDraft } from "@/app/[locale]/blog/domain";
 import { MarkdownRenderer } from "@/app/[locale]/blog/markdown/markdown-renderer";
 import { postNotFoundCopy } from "@/app/[locale]/blog/not-found-copy";
 import { publicPostRepository } from "@/app/[locale]/blog/repositories/public-post-repository";
 import { isLocale, localePath, type Locale } from "@/app/lib/i18n";
-import { publicText } from "@/app/lib/public-messages";
 import { requireSupabaseRuntimeEnv } from "@/app/lib/supabase/env";
 
 // Next 16 Cache Components: this route resolves its slug and 404 at request time.
@@ -85,7 +84,7 @@ function PostNavigationLink({ post, locale, direction }: Readonly<{
       {isPrevious && <span aria-hidden="true" className="text-accent">←</span>}
       <span className={`grid min-w-0 flex-1 gap-space-xs ${isPrevious ? "text-start" : "text-end"}`}>
         <span className="font-mono text-mono-code uppercase text-on-surface-variant">{copy[locale][direction]}</span>
-        <span className="font-headline text-headline-md uppercase [overflow-wrap:anywhere] text-primary">{publicText(locale, post.title)}</span>
+        <span className="font-headline text-headline-md uppercase [overflow-wrap:anywhere] text-primary">{localizedPostContent(post, locale).title}</span>
       </span>
       {!isPrevious && <span aria-hidden="true" className="text-accent">→</span>}
     </Link>
@@ -105,6 +104,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   }
 
   const { post, coverAsset } = article;
+  const content = localizedPostContent(post, locale);
   const { siteUrl } = requireSupabaseRuntimeEnv();
   const canonicalUrl = getCanonicalUrl(locale, post.slug, siteUrl);
 
@@ -116,17 +116,17 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
         en: getCanonicalUrl("en", post.slug, siteUrl),
       },
     },
-    description: post.excerpt,
+    description: content.excerpt,
     openGraph: {
-      description: post.excerpt,
-      images: coverAsset ? [{ alt: coverAsset.alt, url: new URL(coverAsset.src, siteUrl).toString() }] : undefined,
+      description: content.excerpt,
+      images: coverAsset ? [{ alt: content.coverAlt ?? coverAsset.alt, url: new URL(coverAsset.src, siteUrl).toString() }] : undefined,
       locale: copy[locale].ogLocale,
       publishedTime: post.publishedAt,
-      title: post.title,
+      title: content.title,
       type: "article",
       url: canonicalUrl,
     },
-    title: post.title,
+    title: content.title,
   };
 }
 
@@ -138,9 +138,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   if (!article) notFound();
 
   const { post, coverAsset } = article;
+  const content = localizedPostContent(post, locale);
   const labels = copy[locale];
-  const telemetry = calculatePostTelemetry(post.bodyMarkdown);
-  const tags = [...new Set(post.tags)];
+  const telemetry = calculatePostTelemetry(content.bodyMarkdown);
+  const tags = [...new Set(content.tags)];
   const posts = await publicPostRepository.listPublished().catch(() => {
     console.warn("[blog] Could not load post navigation.");
     return [];
@@ -155,13 +156,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         <header className="grid gap-space-lg border-b border-border pb-space-xl">
           <div className="flex flex-wrap items-center justify-between gap-space-md font-mono text-mono-code uppercase text-on-surface-variant">
             <Link className="text-primary hover:text-accent" href={`/${locale}/`}>{labels.back}</Link>
-            <span>{`{ ${post.category} }`}</span>
+            <span>{`{ ${content.category} }`}</span>
           </div>
           <div className="grid gap-space-md lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-end">
             <div>
               <CardMeta>{labels.byline}</CardMeta>
-              <h1 className="mt-space-sm max-w-5xl font-headline text-display-hero-mobile uppercase leading-[0.92] tracking-[-0.03em] text-primary lg:text-display-hero">{post.title}</h1>
-              <p className="mt-space-lg max-w-3xl text-body-lg text-on-surface-variant">{post.excerpt}</p>
+              <h1 className="mt-space-sm max-w-5xl font-headline text-display-hero-mobile uppercase leading-[0.92] tracking-[-0.03em] text-primary lg:text-display-hero">{content.title}</h1>
+              <p className="mt-space-lg max-w-3xl text-body-lg text-on-surface-variant">{content.excerpt}</p>
             </div>
             <dl className="grid gap-space-sm border-s border-border ps-space-md font-mono text-mono-code uppercase text-on-surface-variant">
               <div className="flex items-center justify-between gap-space-md"><dt>{labels.published}</dt><dd className="text-primary">{formatPublishedDate(locale, post.publishedAt)}</dd></div>
@@ -169,12 +170,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <div className="flex items-center justify-between gap-space-md"><dt>{labels.access}</dt><dd className="text-primary">{post.access}</dd></div>
             </dl>
           </div>
-          {coverAsset ? <Image alt={coverAsset.alt} className="h-auto max-h-[34rem] w-full border border-border object-cover" height={900} priority src={coverAsset.src} width={1600} /> : null}
+          {coverAsset ? <Image alt={content.coverAlt ?? coverAsset.alt} className="h-auto max-h-[34rem] w-full border border-border object-cover" height={900} priority src={coverAsset.src} width={1600} /> : null}
         </header>
 
         <div className="grid gap-space-2xl lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
           <div className="min-w-0 max-w-3xl">
-            <MarkdownRenderer markdown={post.bodyMarkdown} />
+            <MarkdownRenderer markdown={content.bodyMarkdown} />
           </div>
           <aside className="grid gap-space-md border-t border-border pt-space-md lg:border-s lg:border-t-0 lg:pt-0 lg:ps-space-md">
             <p className="font-mono text-mono-code uppercase text-accent">{`{ TAGS }`}</p>

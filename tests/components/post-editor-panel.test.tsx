@@ -143,6 +143,22 @@ describe("PostEditorPanel", () => {
     }));
   });
 
+  it("edits the optional english version and saves it in the snapshot", async () => {
+    const user = userEvent.setup();
+    const { operations } = setupEditor();
+
+    await user.type(screen.getByLabelText("Título editorial (EN)"), "Editorial notes");
+    await user.type(screen.getByLabelText("Tags (EN)"), "editor, systems");
+    await user.type(screen.getByLabelText("Cuerpo Markdown (EN)"), "English body");
+    await user.click(screen.getByRole("button", { name: "Guardar borrador" }));
+
+    expect(operations.save).toHaveBeenCalledWith(expect.objectContaining({
+      snapshot: expect.objectContaining({
+        english: { title: "Editorial notes", tags: ["editor", "systems"], bodyMarkdown: "English body" },
+      }),
+    }));
+  });
+
   it("opens and closes the mobile inspector with Escape and restores focus", async () => {
     const user = userEvent.setup();
     setupEditor();
