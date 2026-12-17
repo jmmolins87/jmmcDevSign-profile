@@ -10,6 +10,16 @@ export type PostAccess = typeof POST_ACCESS;
 export const POST_RIGHTS = "CC-BY-4.0" as const;
 export type PostRights = typeof POST_RIGHTS;
 
+/** Optional English version of a post; empty fields fall back to the Spanish source. */
+export type PostTranslation = {
+  title?: string;
+  excerpt?: string;
+  bodyMarkdown?: string;
+  category?: string;
+  tags?: string[];
+  coverAlt?: string;
+};
+
 export type PostDraft = {
   id: string;
   title: string;
@@ -19,6 +29,7 @@ export type PostDraft = {
   status: PostStatus;
   category: string;
   tags: string[];
+  english?: PostTranslation;
   coverAssetId?: string;
   publishMode: PublishMode;
   scheduledAt?: string;
@@ -52,6 +63,7 @@ export type PostValidationField =
   | "category"
   | "tags"
   | "excerpt"
+  | "excerptEn"
   | "scheduledAt";
 
 export type PostValidationErrors = Partial<Record<PostValidationField, string>>;
@@ -77,6 +89,21 @@ export function isIsoDateString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && !Number.isNaN(Date.parse(value));
 }
 
+const TRANSLATION_TEXT_FIELDS = ["title", "excerpt", "bodyMarkdown", "category", "coverAlt"] as const;
+
+export function isPostTranslation(value: unknown): value is PostTranslation {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+
+  const candidate = value as Partial<PostTranslation>;
+  return (
+    TRANSLATION_TEXT_FIELDS.every(
+      (field) => candidate[field] === undefined || typeof candidate[field] === "string",
+    ) &&
+    (candidate.tags === undefined ||
+      (Array.isArray(candidate.tags) && candidate.tags.every((tag) => typeof tag === "string")))
+  );
+}
+
 export function isPostDraft(value: unknown): value is PostDraft {
   if (!value || typeof value !== "object") return false;
 
@@ -91,6 +118,7 @@ export function isPostDraft(value: unknown): value is PostDraft {
     typeof candidate.category === "string" &&
     Array.isArray(candidate.tags) &&
     candidate.tags.every((tag) => typeof tag === "string") &&
+    (candidate.english === undefined || isPostTranslation(candidate.english)) &&
     (candidate.coverAssetId === undefined || typeof candidate.coverAssetId === "string") &&
     isPublishMode(candidate.publishMode) &&
     (candidate.scheduledAt === undefined || isIsoDateString(candidate.scheduledAt)) &&

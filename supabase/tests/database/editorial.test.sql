@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(43);
+select plan(46);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('931c17c3-1278-49ae-bb27-2fc0a17fb801', 'editor@example.test', now()),
@@ -144,6 +144,17 @@ select is((select post ->> 'title' from public.published_posts where slug = 'spe
   'immediate publication advances the public snapshot');
 select is((select entry #>> '{post,scheduledAt}' from opened_posts where name = 'main'), null::text,
   'immediate publication clears an earlier schedule');
+update opened_posts set entry = public.publish_post((entry #>> '{post,id}')::uuid, (entry ->> 'version')::int, null,
+  pg_temp.editorial_snapshot('Published now', 'spec-editorial') || jsonb_build_object('english',
+    jsonb_build_object('title', 'Published now EN', 'tags', jsonb_build_array('design')))) where name = 'main';
+select is((select post #>> '{english,title}' from public.published_posts where slug = 'spec-editorial'),
+  'Published now EN', 'the english translation reaches the public snapshot');
+select is((select entry #>> '{post,english,title}' from opened_posts where name = 'main'),
+  'Published now EN', 'the editor reads back the english translation');
+select throws_ok($$select public.save_post((entry #>> '{post,id}')::uuid, (entry ->> 'version')::int,
+  pg_temp.editorial_snapshot('Published now', 'spec-editorial') || '{"english": {"title": 42}}'::jsonb)
+  from opened_posts where name = 'main'$$, '22023', 'Invalid editorial snapshot translation',
+  'a malformed english translation is rejected');
 insert into opened_posts values ('duplicate', public.save_post(null, null,
   pg_temp.editorial_snapshot('Duplicate slug', 'spec-editorial')));
 select throws_ok($$select public.publish_post((entry #>> '{post,id}')::uuid, (entry ->> 'version')::int, null)
@@ -159,8 +170,8 @@ select is((select count(*) from public.published_posts where slug = 'spec-editor
   'withdrawal removes the public version');
 select is(private.promote_due_posts(now() + interval '5 hours', 1), 0, 'a withdrawn post cannot republish');
 select is((select count(*) from public.post_revisions where post_id =
-  (select (entry #>> '{post,id}')::uuid from opened_posts where name = 'main')), 5::bigint,
-  'withdrawal keeps all five stored revisions');
+  (select (entry #>> '{post,id}')::uuid from opened_posts where name = 'main')), 6::bigint,
+  'withdrawal keeps all six stored revisions');
 
 set local role authenticated;
 set local "request.jwt.claim.sub" = '931c17c3-1278-49ae-bb27-2fc0a17fb803';

@@ -48,6 +48,7 @@ function toSnapshot(post: PostSnapshot): PostSnapshot {
     bodyMarkdown: post.bodyMarkdown,
     category: post.category,
     coverAssetId: post.coverAssetId,
+    english: post.english,
     excerpt: post.excerpt,
     rights: post.rights,
     slug: post.slug,

@@ -65,6 +65,29 @@ describe("public blog post route", () => {
     });
   });
 
+  it("renders the english version in the english locale with spanish fallback", async () => {
+    const translated = POST_FIXTURES[2];
+    getPublishedBySlug.mockResolvedValueOnce(translated);
+    getCover.mockResolvedValueOnce(COVER_ASSETS[1]);
+    listPublished.mockResolvedValueOnce([translated]);
+    render(await BlogPostPage({ params: Promise.resolve({ locale: "en", slug: translated.slug }) }));
+
+    expect(screen.getByRole("heading", { name: /Agents that execute/u })).toBeInTheDocument();
+    expect(screen.getByText(/A useful agent is not just an answer/u)).toBeInTheDocument();
+    expect(screen.getByText("{ AI agents }")).toBeInTheDocument();
+    expect(screen.getByAltText("Visual identity comparison for a dossier on AI agents")).toBeInTheDocument();
+  });
+
+  it("generates english metadata from the stored translation", async () => {
+    const translated = POST_FIXTURES[2];
+    getPublishedBySlug.mockResolvedValueOnce(translated);
+    getCover.mockResolvedValueOnce(COVER_ASSETS[1]);
+    const metadata = await generateMetadata({ params: Promise.resolve({ locale: "en", slug: translated.slug }) });
+
+    expect(metadata.title).toBe("Agents that execute: from instruction to execution");
+    expect(metadata.description).toContain("practical guide");
+  });
+
   it("returns not found for an unknown or unpublished slug", async () => {
     getPublishedBySlug.mockResolvedValueOnce(null);
 

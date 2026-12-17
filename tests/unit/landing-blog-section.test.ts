@@ -35,6 +35,22 @@ describe("landing publication archive mapping", () => {
     expect(entry.date).toBe("22 Nov 2026");
   });
 
+  it("prefers the stored english translation over the dictionary", () => {
+    const translated: PostDraft = {
+      ...publishedPost,
+      english: {
+        title: "Stored English title", excerpt: "Stored English summary.",
+        category: "Stored category", coverAlt: "Stored English alt",
+      },
+    };
+    const entry = mapLandingCarouselPost(translated, COVER_ASSETS[0], "en");
+
+    expect(entry.title).toBe("Stored English title");
+    expect(entry.description).toBe("Stored English summary.");
+    expect(entry.category).toBe("Stored category");
+    expect(entry.imageAlt).toBe("Stored English alt");
+  });
+
   it("keeps the entry renderable when the cover asset is missing", () => {
     const entry = mapLandingCarouselPost(publishedPost, undefined, "es");
 

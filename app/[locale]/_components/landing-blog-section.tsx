@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { calculatePostTelemetry, type CoverAsset, type PostDraft } from "@/app/[locale]/blog/domain";
+import { calculatePostTelemetry, localizedPostContent, type CoverAsset, type PostDraft } from "@/app/[locale]/blog/domain";
 import { publicPostRepository } from "@/app/[locale]/blog/repositories/public-post-repository";
 import { LandingBlogCarousel, type LandingCarouselPost } from "@/app/[locale]/_components/landing-blog-carousel";
 import { LandingBlogList } from "@/app/[locale]/_components/landing-blog-list";
@@ -28,16 +28,21 @@ function formatReadingTime(bodyMarkdown: string): string {
 }
 
 export function mapLandingCarouselPost(post: PostDraft, cover: CoverAsset | undefined, locale: Locale): LandingCarouselPost {
+  const content = localizedPostContent(post, locale);
+  // Posts without an English version keep the legacy dictionary translation.
+  const legacy = (translated: string | undefined, source: string) =>
+    locale === "en" && !translated?.trim() ? publicText(locale, source) : source;
+
   return {
-    category: publicText(locale, post.category),
+    category: legacy(post.english?.category, content.category),
     date: formatLandingPostDate(locale, post.publishedAt),
-    description: publicText(locale, post.excerpt),
+    description: legacy(post.english?.excerpt, content.excerpt),
     href: `/blog/${post.slug}`,
     id: post.id,
     image: cover?.src ?? FALLBACK_COVER_SRC,
-    imageAlt: cover ? publicText(locale, cover.alt) : publicText(locale, post.title),
-    readingTime: formatReadingTime(post.bodyMarkdown),
-    title: publicText(locale, post.title),
+    imageAlt: content.coverAlt ?? (cover ? publicText(locale, cover.alt) : legacy(post.english?.title, content.title)),
+    readingTime: formatReadingTime(content.bodyMarkdown),
+    title: legacy(post.english?.title, content.title),
   };
 }
 
