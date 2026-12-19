@@ -75,8 +75,16 @@ function renderInline(value: string): ReactNode[] {
   return nodes;
 }
 
+const YOUTUBE_EMBED_PATTERN =
+  /^\s*::youtube\[([A-Za-z0-9_-]{6,20})\]\s*$|^\s*https?:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/(?:shorts\/|watch\?v=|embed\/)([A-Za-z0-9_-]{6,20})(?:[?&][^\s]*)?\s*$/iu;
+
+function getYouTubeVideoId(line: string): string | null {
+  const match = YOUTUBE_EMBED_PATTERN.exec(line);
+  return match ? (match[1] ?? match[2] ?? null) : null;
+}
+
 function isBlockStart(line: string): boolean {
-  return /^(?:\s{0,3}#{1,3}\s+|\s{0,3}>\s?|\s{0,3}```|\s{0,3}-{3,}\s*$)/u.test(line);
+  return /^(?:\s{0,3}#{1,3}\s+|\s{0,3}>\s?|\s{0,3}```|\s{0,3}-{3,}\s*$)/u.test(line) || getYouTubeVideoId(line) !== null;
 }
 
 function renderBlocks(markdown: string): ReactNode[] {
@@ -104,6 +112,25 @@ function renderBlocks(markdown: string): ReactNode[] {
         <pre className="overflow-x-auto border border-border bg-surface-container-lowest p-space-md font-mono text-body-sm leading-relaxed" key={`code-block-${index}`}>
           <code>{codeLines.join("\n")}</code>
         </pre>,
+      );
+      continue;
+    }
+
+    const youtubeVideoId = getYouTubeVideoId(line);
+    if (youtubeVideoId) {
+      index += 1;
+      blocks.push(
+        <div className="mx-auto aspect-[9/16] w-full max-w-sm border border-border bg-surface-container-lowest" key={`youtube-${index}`}>
+          <iframe
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            className="h-full w-full"
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+            src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}`}
+            title="YouTube video"
+          />
+        </div>,
       );
       continue;
     }
