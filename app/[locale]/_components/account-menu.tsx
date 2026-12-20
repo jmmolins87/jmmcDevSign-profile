@@ -63,7 +63,7 @@ export function AccountMenu({ email, name, avatarUrl, role }: AccountMenuProps) 
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={labels.menu}
-        className="flex size-10 items-center justify-center overflow-hidden border border-accent bg-surface font-mono text-[0.7rem] font-bold text-on-surface"
+        className="flex size-11 shrink-0 items-center justify-center overflow-hidden border border-accent bg-surface font-mono text-[0.7rem] font-bold text-on-surface lg:size-10"
         onClick={() => setOpen((value) => !value)}
         ref={buttonRef}
         type="button"

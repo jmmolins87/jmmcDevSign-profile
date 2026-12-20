@@ -24,7 +24,7 @@ export default async function PublicLayout({
     <LocaleProvider locale={locale}>
       <SiteShell
         accountMenu={
-          <Suspense fallback={<span aria-hidden="true" className="inline-flex min-h-10 min-w-24 border border-border" />}>
+          <Suspense fallback={<span aria-hidden="true" className="inline-flex size-11 shrink-0 border border-border lg:size-auto lg:min-h-10 lg:min-w-24" />}>
             <AccountNavigation locale={locale} />
           </Suspense>
         }
