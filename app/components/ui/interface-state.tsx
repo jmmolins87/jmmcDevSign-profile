@@ -4,7 +4,7 @@ export function LoadingState({ label = "Cargando datos" }: { label?: string; var
   return (
     <div
       aria-label={label}
-      className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-background/90 px-margin backdrop-blur-sm"
+      className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-background/40 px-margin backdrop-blur-md"
       data-brand-loader=""
       data-loader-overlay=""
       role="status"
