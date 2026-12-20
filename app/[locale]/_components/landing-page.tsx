@@ -16,6 +16,7 @@ import { LandingHeroMotion } from "@/app/[locale]/_components/landing-hero-motio
 import { HeroStar, LandingHeroTransition } from "@/app/[locale]/_components/landing-hero-transition";
 import { LandingMotionLink } from "@/app/[locale]/_components/landing-motion-link";
 import { LandingProjects, type LandingProject } from "@/app/[locale]/_components/landing-projects";
+import { LandingCases } from "@/app/[locale]/_components/landing-cases";
 import { LandingServices, type LandingService } from "@/app/[locale]/_components/landing-services";
 import { LandingTrajectory, type TrajectoryEntry } from "@/app/[locale]/_components/landing-trajectory";
 import { LandingUtcClock } from "@/app/[locale]/_components/landing-utc-clock";
@@ -502,6 +503,7 @@ function ProjectsSection() {
       <div className="mx-auto grid w-full max-w-[var(--layout-content-max)] gap-space-xl">
         <SectionHeader aside="{ ARCHIVE / PRODUCT SURFACES }" section={section} />
         <LandingProjects projects={projects.map((project) => ({ ...project, description: t(project.description) }))} />
+        <LandingCases />
       </div>
     </section>
   );
