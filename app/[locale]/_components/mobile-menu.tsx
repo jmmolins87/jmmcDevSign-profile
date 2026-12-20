@@ -7,7 +7,7 @@ import { usePublicCopy } from "@/app/lib/use-public-copy";
 
 import Link from "@/app/components/site-link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { LanguageSelector } from "@/app/[locale]/_components/language-selector";
 import { demoRouteList, demosIndexRoute, portfolioRouteList } from "@/app/[locale]/route-map";
@@ -22,6 +22,15 @@ export function MobileMenu({ adminItem }: { adminItem?: React.ReactNode } = {}) 
   const visiblePortfolioRoutes = portfolioRouteList.filter((item) => item.section !== "admin");
 
   const closeMenu = () => setIsMenuOpen(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setIsMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", onKey); };
+  }, [isOpen]);
 
   const toggleMenu = () => {
     if (isOpen) {
@@ -51,7 +60,7 @@ export function MobileMenu({ adminItem }: { adminItem?: React.ReactNode } = {}) 
 
       <div
         aria-label={t("Navegación móvil")}
-        className={/* taste-skill-ignore: mobile navigation rule from DESIGN.md */ `${isOpen ? "block" : "hidden"} absolute inset-inline-0 top-full border-b border-border bg-background px-margin py-space-lg`}
+        className={/* taste-skill-ignore: mobile navigation rule from DESIGN.md */ `${isOpen ? "block" : "hidden"} fixed inset-x-0 top-16 bottom-0 z-40 w-full max-w-full overflow-x-hidden overflow-y-auto overscroll-contain border-b border-border bg-background px-margin py-space-lg`}
         id="mobile-navigation"
       >
         <nav>
