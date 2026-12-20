@@ -43,51 +43,70 @@ export function UsersTable({ users, administratorId }: { users: readonly Editori
     return result;
   }, initialAuthFeedback);
 
+  const renderStatus = (user: EditorialUser) => (
+    <Badge variant={user.blocked ? "error" : user.status === "active" ? "active" : "neutral"}>
+      {t(user.blocked ? "Bloqueada" : statuses[user.status])}
+    </Badge>
+  );
+
+  const renderActions = (user: EditorialUser) => user.id === administratorId || user.role === "admin"
+    ? <span className="font-mono text-mono-code uppercase text-on-surface-variant">{t("Cuenta protegida")}</span>
+    : (
+      <form action={submit} className="flex flex-wrap gap-space-xs">
+        <input name="userId" type="hidden" value={user.id} />
+        {user.status === "active" && (user.role === "editor" || user.role === "revisor") ? (
+          <>
+            <select
+              aria-label={copy.changeRole}
+              className="min-h-11 flex-1 border border-border bg-surface px-space-sm text-body-sm text-on-surface"
+              defaultValue={user.role}
+              name="role"
+            >
+              <option value="editor">{copy.editor}</option>
+              <option value="revisor">{copy.revisor}</option>
+            </select>
+            <Button className="min-h-11 flex-1" disabled={pending} name="userAction" size="sm" type="submit" value="change-role" variant="secondary">
+              {copy.changeRole}
+            </Button>
+          </>
+        ) : null}
+        <Button
+          aria-label={`${t(user.blocked ? "Desbloquear" : "Bloquear")} ${user.email ?? user.id}`}
+          className="min-h-11 flex-1"
+          disabled={pending}
+          name="userAction"
+          size="sm"
+          type="submit"
+          value={user.blocked ? "unblock-user" : "block-user"}
+          variant="secondary"
+        >
+          {t(user.blocked ? "Desbloquear" : "Bloquear")}
+        </Button>
+        {user.status === "approved" && !user.blocked ? (
+          <Button className="min-h-11 flex-1" disabled={pending} name="userAction" size="sm" type="submit" value="resend-user-code" variant="secondary">
+            {t("Reenviar código")}
+          </Button>
+        ) : null}
+        <Button
+          aria-label={`${t("Eliminar cuenta")} ${user.email ?? user.id}`}
+          className="min-h-11 flex-1"
+          disabled={pending}
+          onClick={() => setDeleteTarget(user)}
+          size="sm"
+          variant="danger"
+        >
+          {t("Eliminar cuenta")}
+        </Button>
+      </form>
+    );
+
   const columns: readonly DataTableColumn<EditorialUser>[] = [
     { header: t("Correo electrónico"), key: "email", render: ({ email }) => <span className="wrap-anywhere">{email ?? t("Sin correo")}</span> },
     { header: t("Rol"), key: "role", render: ({ role }) => role ? t(roles[role]) : "—" },
-    { header: t("Estado"), key: "status", render: ({ blocked, status }) => (
-      <Badge variant={blocked ? "error" : status === "active" ? "active" : "neutral"}>
-        {t(blocked ? "Bloqueada" : statuses[status])}
-      </Badge>
-    ) },
+    { header: t("Estado"), key: "status", render: renderStatus },
     { header: copy.lastSignIn, key: "lastSignIn", render: ({ lastSignInAt }) => formatDate(lastSignInAt) },
     { header: copy.created, key: "created", render: ({ createdAt }) => formatDate(createdAt) },
-    { header: t("Acciones"), key: "actions", render: (user) => user.id === administratorId || user.role === "admin"
-      ? t("Cuenta protegida")
-      : (
-        <form action={submit} className="flex flex-wrap gap-space-xs">
-          <input name="userId" type="hidden" value={user.id} />
-          {user.status === "active" && (user.role === "editor" || user.role === "revisor") ? (
-            <>
-              <select
-                aria-label={copy.changeRole}
-                className="min-h-9 border border-border bg-surface px-space-sm text-body-sm text-on-surface"
-                defaultValue={user.role}
-                name="role"
-              >
-                <option value="editor">{copy.editor}</option>
-                <option value="revisor">{copy.revisor}</option>
-              </select>
-              <Button disabled={pending} name="userAction" size="sm" type="submit" value="change-role" variant="secondary">
-                {copy.changeRole}
-              </Button>
-            </>
-          ) : null}
-          <Button disabled={pending} name="userAction" size="sm" type="submit" value={user.blocked ? "unblock-user" : "block-user"} variant="secondary">
-            {t(user.blocked ? "Desbloquear" : "Bloquear")}
-          </Button>
-          {user.status === "approved" && !user.blocked ? (
-            <Button disabled={pending} name="userAction" size="sm" type="submit" value="resend-user-code" variant="secondary">
-              {t("Reenviar código")}
-            </Button>
-          ) : null}
-          <Button disabled={pending} onClick={() => setDeleteTarget(user)} size="sm" variant="danger">
-            {t("Eliminar cuenta")}
-          </Button>
-        </form>
-      ),
-    },
+    { header: t("Acciones"), key: "actions", render: renderActions },
   ];
 
   return (
@@ -126,7 +145,36 @@ export function UsersTable({ users, administratorId }: { users: readonly Editori
           ))}
         </select>
       </div>
-      <DataTable caption={t("Usuarios registrados")} columns={columns} emptyMessage={t("No hay usuarios en esta página.")} getRowKey={({ id }) => id} rows={visibleUsers} />
+      <div className="hidden md:block">
+        <DataTable caption={t("Usuarios registrados")} columns={columns} emptyMessage={t("No hay usuarios en esta página.")} getRowKey={({ id }) => id} rows={visibleUsers} />
+      </div>
+      <ul aria-label={t("Usuarios registrados")} className="grid gap-space-sm md:hidden">
+        {visibleUsers.length === 0 ? (
+          <li className="border border-border p-space-lg text-body-md text-on-surface-variant" role="status">{t("No hay usuarios en esta página.")}</li>
+        ) : visibleUsers.map((user) => (
+          <li className="grid gap-space-sm border border-border p-space-md" key={user.id}>
+            <div className="flex flex-wrap items-start justify-between gap-space-sm">
+              <span className="wrap-anywhere font-mono text-mono-code text-primary">{user.email ?? t("Sin correo")}</span>
+              {renderStatus(user)}
+            </div>
+            <dl className="grid grid-cols-2 gap-space-sm text-body-sm text-on-surface-variant">
+              <div>
+                <dt className="font-headline text-label-caps uppercase">{t("Rol")}</dt>
+                <dd>{user.role ? t(roles[user.role]) : "—"}</dd>
+              </div>
+              <div>
+                <dt className="font-headline text-label-caps uppercase">{copy.lastSignIn}</dt>
+                <dd>{formatDate(user.lastSignInAt)}</dd>
+              </div>
+              <div>
+                <dt className="font-headline text-label-caps uppercase">{copy.created}</dt>
+                <dd>{formatDate(user.createdAt)}</dd>
+              </div>
+            </dl>
+            {renderActions(user)}
+          </li>
+        ))}
+      </ul>
       <Modal
         description={t("Se eliminará la cuenta y se conservarán sus publicaciones y borradores.")}
         onClose={() => { if (!pending) setDeleteTarget(null); }}
