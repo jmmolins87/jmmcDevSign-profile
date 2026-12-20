@@ -156,7 +156,7 @@ function LandingMenu() {
           <motion.div
             aria-label={t("Navegación editorial")}
             aria-modal="true"
-            className="fixed inset-0 z-[60] flex h-dvh max-h-dvh flex-col overflow-y-auto overscroll-contain bg-background px-margin py-space-md sm:px-margin-tablet sm:py-space-lg lg:px-margin-desktop"
+            className="fixed inset-0 z-[60] flex h-dvh max-h-dvh w-full max-w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-background px-margin py-space-md sm:px-margin-tablet sm:py-space-lg lg:px-margin-desktop"
             data-lenis-prevent
             id="landing-curtain-menu"
             initial={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 100% 0)", opacity: 1 }}
