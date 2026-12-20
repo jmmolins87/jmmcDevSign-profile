@@ -8,7 +8,7 @@ import { UsersTable } from "@/app/[locale]/admin/users/users-table";
 import { managedAuthText } from "@/app/[locale]/auth/managed-copy";
 import { ProtectedSurface } from "@/app/[locale]/auth/protected-surface";
 import { RefreshAuthStatus } from "@/app/[locale]/login/pending-panel";
-import { ErrorState } from "@/app/components/ui";
+import { ErrorState, LoadingState } from "@/app/components/ui";
 import { isLocale, type Locale } from "@/app/lib/i18n";
 import { createServerSupabaseClient } from "@/app/lib/supabase/server";
 import { getEditorialAccess } from "@/app/lib/supabase/session";
@@ -48,7 +48,7 @@ export default async function EditorialUsersPage({ params, searchParams }: PageP
   const locale = isLocale(value) ? value : "es";
   return (
     <AdminShell description={adminCopy[locale].usersBody} locale={locale} section="users" title={managedAuthText(locale, "Usuarios registrados")}>
-      <Suspense fallback={<p className="animate-pulse font-mono text-mono-code uppercase tracking-[0.16em] text-on-surface-variant" role="status">{managedAuthText(locale, "Cargando usuarios…")}</p>}>
+      <Suspense fallback={<LoadingState label={managedAuthText(locale, "Cargando usuarios…")} variant="page" />}>
         <Directory locale={locale} searchParams={searchParams} />
       </Suspense>
     </AdminShell>
