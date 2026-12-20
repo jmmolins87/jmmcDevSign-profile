@@ -138,38 +138,45 @@ const timeline: readonly TrajectoryEntry[] = [
 
 const projects: readonly LandingProject[] = [
   {
-    description: "Aplicación web bancaria para desktop y dispositivos móviles con Angular y Material UI.",
+    description: "Banca online para particulares: cuentas, tarjetas, transferencias, recibos y contratación de productos desde la web y la app.",
     name: "Banco Santander",
+    url: "https://www.bancosantander.es/particulares/banca-online",
     stack: ["Angular", "TypeScript", "Material UI", "Tailwind"],
   },
   {
-    description: "Plataforma digital para la compañía farmacéutica internacional.",
+    description: "Web corporativa de la compañía biofarmacéutica global especializada en dermatología médica: ciencia, áreas terapéuticas, noticias e inversores.",
     name: "Almirall",
+    url: "https://www.almirall.es/",
     stack: ["Angular", "TypeScript", "SASS"],
   },
   {
-    description: "Plataforma web para el Barça con integración de servicios y contenido dinámico.",
+    description: "Web oficial del club: actualidad, partidos, entradas, tienda oficial y contenido para culers de todo el mundo.",
     name: "FC Barcelona",
+    url: "https://www.fcbarcelona.es/",
     stack: ["Angular", "TypeScript", "Node.js"],
   },
   {
-    description: "Plataforma formativa y de gestión para La Masía del FC Barcelona.",
+    description: "Plataforma del modelo formativo del Barça: residencia de deportistas, programa Masia 360 y acompañamiento integral a la cantera.",
     name: "La Masía FCB",
+    url: "https://www.fcbarcelona.es/es/club/identidad/la-masia",
     stack: ["Angular", "TypeScript", "UI/UX"],
   },
   {
-    description: "Solución digital para la aseguradora con portal de clientes y gestión de pólizas.",
+    description: "Portal de seguros para particulares y empresas: coche, moto, hogar, salud y vida, con contratación online y área de clientes.",
     name: "Mapfre",
+    url: "https://www.mapfre.es/",
     stack: ["Angular", "TypeScript", "SASS"],
   },
   {
-    description: "Aplicación bancaria digital con gestión de productos y servicios financieros.",
+    description: "Banca digital para particulares: cuentas, tarjetas, Bizum, hipotecas, préstamos e inversión desde la web y la app.",
     name: "Unicaja",
+    url: "https://www.unicajabanco.es/",
     stack: ["Angular", "TypeScript", "Tailwind"],
   },
   {
-    description: "Portal web para el operador de telecomunicaciones con autogestión de clientes.",
+    description: "Portal del operador de telecomunicaciones: tarifas de fibra y móvil 5G con contratación online.",
     name: "Jazztel",
+    url: "https://www.jazztel.com/",
     stack: ["Angular", "JavaScript", "HTML5"],
   },
   {
@@ -178,9 +185,9 @@ const projects: readonly LandingProject[] = [
     stack: ["Angular", "TypeScript", "Node.js"],
   },
   {
-    description: "Software de gestión clínica veterinaria con historiales y agenda digital.",
+    description: "Sistema de atención inteligente para clínicas veterinarias: triaje con IA y agenda automática por WhatsApp 24/7, recordatorios, correo integrado y dashboard de gestión con autenticación por roles y demo aislada con datos ficticios.",
     name: "Clinvetia",
-    stack: ["Next.js", "TypeScript", "IA", "WhatsApp"],
+    stack: ["Next.js 16", "React 19", "TypeScript", "Tailwind CSS", "MongoDB Atlas", "Mongoose", "WhatsApp Business", "n8n", "Gemini / OpenAI", "Brevo", "reCAPTCHA Enterprise", "Google Calendar", "Docker", "Vercel"],
     demo: {
       url: "https://clinvetia.com",
       adminUrl: "https://clinvetia.com/admin",
@@ -189,27 +196,31 @@ const projects: readonly LandingProject[] = [
     },
   },
   {
-    description: "Aplicación empresarial para la gestión de proyectos y recursos.",
+    description: "Empresa de desarrollo de software del Grupo Sermicro: soluciones IT, transformación digital y gestión documental para el sector público y privado.",
     name: "Dimática",
+    url: "https://www.dimaticasoftware.com/",
     stack: ["Angular", "Material UI", "SASS"],
   },
   {
-    description: "Plataforma para la Escuela Superior de Música de Cataluña con gestión académica.",
+    description: "Web del centro oficial de educación superior musical de Cataluña: grado y máster en música, agenda de conciertos y gestión académica.",
     name: "ESMUC",
+    url: "https://www.esmuc.cat/",
     stack: ["Angular", "TypeScript", "Tailwind"],
   },
   {
-    description: "E-commerce y web corporativa para la marca de complementos.",
+    description: "E-commerce de floristería en Segovia con catálogo y pedidos online, contenido gestionado con Storyblok.",
     name: "Flor de Loto",
-    stack: ["Angular", "JavaScript", "CSS"],
+    stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Storyblok"],
+    url: "https://flor-d-loto-glass.vercel.app",
   },
   {
-    description: "Portal corporativo para la empresa de servicios informáticos.",
+    description: "Portal corporativo del grupo de servicios TIC: ciberseguridad, desarrollo de software, comunicaciones, despliegues y mantenimiento.",
     name: "Sermicro",
+    url: "https://gruposermicro.com/",
     stack: ["Angular", "TypeScript", "SASS"],
   },
   {
-    description: "Web corporativa y plataforma de servicios gráficos online.",
+    description: "Web corporativa de imprenta offset y digital: diseño gráfico y web, gran formato, rotulación e imagen corporativa.",
     name: "Servegraf",
     stack: ["Angular", "JavaScript", "HTML5"],
   },
@@ -561,7 +572,7 @@ function ContactSection() {
               <p className="mb-space-sm font-mono text-mono-code text-on-surface-variant">{t("[ REDES SIN RUIDO ]")}</p>
               <div className="flex flex-wrap gap-space-sm font-mono text-mono-code">
                 <a className="bg-surface-container-high px-space-sm py-space-xs text-on-surface transition-colors hover:bg-surface-container-highest hover:text-primary" href="https://github.com/jmmolins87" rel="noreferrer" target="_blank">[ GITHUB ]</a>
-                <a className="bg-surface-container-high px-space-sm py-space-xs text-on-surface transition-colors hover:bg-surface-container-highest hover:text-primary" href="#contacto">[ LINKEDIN ]</a>
+                <a className="cursor-pointer bg-surface-container-high px-space-sm py-space-xs text-on-surface transition-colors hover:bg-surface-container-highest hover:text-primary" href="https://www.linkedin.com/in/juanma-molins-cortes" rel="noreferrer" target="_blank">[ LINKEDIN ]</a>
               </div>
             </div>
           </div>
