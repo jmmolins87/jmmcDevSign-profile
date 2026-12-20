@@ -8,7 +8,7 @@ import { isMembershipDecision, isRequestId } from "@/app/[locale]/auth/managed-t
 import { listMembershipRequests } from "@/app/[locale]/auth/membership-data";
 import { ProtectedSurface } from "@/app/[locale]/auth/protected-surface";
 import { RefreshAuthStatus } from "@/app/[locale]/login/pending-panel";
-import { ErrorState } from "@/app/components/ui";
+import { ErrorState, LoadingState } from "@/app/components/ui";
 import { isLocale, type Locale } from "@/app/lib/i18n";
 import { validateMembershipDecisionLink } from "@/app/lib/supabase/membership-operations";
 import { createServerSupabaseClient } from "@/app/lib/supabase/server";
@@ -66,7 +66,7 @@ export default async function ApprovalPage({ params, searchParams }: PageProps<"
       section="approvals"
       title={managedAuthText(locale, "Aprobación de accesos")}
     >
-      <Suspense fallback={<p className="animate-pulse font-mono text-mono-code uppercase tracking-[0.16em] text-on-surface-variant" role="status">{managedAuthText(locale, "Cargando solicitudes…")}</p>}>
+      <Suspense fallback={<LoadingState label={managedAuthText(locale, "Cargando solicitudes…")} variant="page" />}>
         <ApprovalRequests locale={locale} searchParams={searchParams} />
       </Suspense>
     </AdminShell>

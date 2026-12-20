@@ -70,7 +70,7 @@ function LandingIdentity() {
   );
 }
 
-function LandingMenu({ accountMenu }: { accountMenu?: React.ReactNode }) {
+function LandingMenu() {
   const locale = useLocale();
   const t = usePublicCopy();
   const pathname = usePathname();
@@ -218,7 +218,6 @@ function LandingMenu({ accountMenu }: { accountMenu?: React.ReactNode }) {
           <div className="flex flex-wrap items-center gap-space-md">
             <ThemeSelector />
             <LanguageSelector alwaysVisible />
-            {accountMenu}
           </div>
           </div>
           </motion.div>
@@ -249,16 +248,13 @@ export function LandingShell({ accountMenu, children }: LandingShellProps) {
         <div className="mx-auto box-border flex min-h-[var(--landing-header-height)] min-w-0 w-full max-w-[var(--layout-content-max)] items-center justify-between gap-space-md">
           <LandingIdentity />
 
-          <div className="hidden items-center gap-space-sm lg:flex">
-            <ThemeSelector />
-            <LanguageSelector />
+          <div className="flex items-center gap-space-sm">
+            <span className="hidden items-center gap-space-sm lg:flex">
+              <ThemeSelector />
+              <LanguageSelector />
+            </span>
             {accountMenu}
-            <LandingMenu accountMenu={accountMenu} />
-          </div>
-
-          <div className="flex items-center gap-space-sm lg:hidden">
-            {accountMenu}
-            <LandingMenu accountMenu={accountMenu} />
+            <LandingMenu />
           </div>
         </div>
       </header>

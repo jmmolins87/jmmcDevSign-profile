@@ -5,11 +5,15 @@ export function LoadingState({ label = "Cargando datos", variant = "inline" }: {
 
   return (
     <div
-      className={`flex items-center font-mono text-mono-code uppercase tracking-[0.16em] text-on-surface-variant ${page ? "flex-col gap-space-sm text-center" : "gap-space-sm py-space-lg"}`}
-      data-loading-literal=""
+      aria-label={label}
+      className={`flex items-center justify-center ${page ? "min-h-[40svh] flex-col" : "py-space-lg"}`}
+      data-brand-loader=""
       role="status"
     >
-      <span className="animate-pulse">{label}</span>
+      <span aria-hidden="true" className="animate-pulse font-mono text-headline-md tracking-[0.08em] text-accent">
+        {"{JM}"}
+      </span>
+      <span className="sr-only">{label}</span>
     </div>
   );
 }
