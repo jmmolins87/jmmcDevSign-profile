@@ -84,6 +84,13 @@ export function LandingBlogCarousel({ posts }: Readonly<{ posts: readonly Landin
                   </div>
                   <h3 className="font-headline text-headline-lg uppercase leading-tight text-primary">{activePost.title}</h3>
                   <p className="mt-space-sm text-body-md text-secondary">{activePost.description}</p>
+                  <Link
+                    className="mt-space-md inline-flex min-h-11 cursor-pointer items-center justify-center gap-space-sm border border-accent px-space-md font-mono text-mono-code uppercase tracking-[0.08em] text-accent transition-colors hover:bg-accent hover:text-background active:bg-accent active:text-background md:hidden"
+                    href={localePath(activePost.href, locale)}
+                  >
+                    {t("Seguir leyendo")}
+                    <span aria-hidden="true">→</span>
+                  </Link>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-space-md border-t border-border pt-space-sm font-mono text-mono-code uppercase text-on-surface-variant">
                   <span>{`{ ${t("TIEMPO DE LECTURA:")} ${activePost.readingTime} }`}</span>

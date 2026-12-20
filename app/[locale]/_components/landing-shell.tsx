@@ -152,7 +152,7 @@ function LandingMenu() {
           <motion.div
             aria-label={t("Navegación editorial")}
             aria-modal="true"
-            className="fixed inset-0 z-[60] flex min-h-svh flex-col overflow-y-auto bg-background px-margin py-space-lg sm:px-margin-tablet lg:px-margin-desktop"
+            className="fixed inset-0 z-[60] flex h-dvh max-h-dvh flex-col overflow-y-auto overscroll-contain bg-background px-margin py-space-md sm:px-margin-tablet sm:py-space-lg lg:px-margin-desktop"
             data-lenis-prevent
             id="landing-curtain-menu"
             initial={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 100% 0)", opacity: 1 }}
@@ -181,17 +181,17 @@ function LandingMenu() {
 
           <motion.nav
           aria-label={t("Secciones de la landing")}
-          className="my-auto py-space-xl"
+          className="flex min-h-0 flex-1 items-center py-space-md sm:py-space-xl"
           initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: shouldReduceMotion ? 0 : 6 }}
           transition={{ duration: 0.24, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
         >
-          <ol className="grid gap-space-sm">
+          <ol className="grid w-full gap-space-xs sm:gap-space-sm">
             {landingNavigation.map((item) => (
               <li key={item.href}>
                 <MotionLink
-                  className="group flex items-baseline gap-space-sm font-headline text-headline-xl-mobile uppercase leading-none tracking-[-0.02em] text-on-surface-variant transition-colors hover:text-primary sm:text-headline-xl"
+                  className="group flex items-baseline gap-space-sm font-headline text-[clamp(1.75rem,8.5vw,2.375rem)] uppercase leading-[1.05] tracking-[-0.02em] text-on-surface-variant transition-colors hover:text-primary sm:text-headline-xl sm:leading-none"
                   href={localePath(item.href, locale)}
                   onClick={closeMenu}
                   whileHover={shouldReduceMotion ? undefined : { x: 8 }}
