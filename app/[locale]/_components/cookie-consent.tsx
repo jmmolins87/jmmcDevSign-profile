@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   acceptedCategories,
@@ -30,6 +31,7 @@ const copy = {
     marketing: "Marketing y contenido externo",
     marketingBody: "Publicidad y vídeos de YouTube al reproducirlos. Sin publicidad activa actualmente.",
     policy: "Política de cookies",
+    privacy: "Política de privacidad",
     settings: "Configurar cookies",
     alwaysOn: "Siempre activas",
     close: "Cerrar sin cambiar",
@@ -48,6 +50,7 @@ const copy = {
     marketing: "Marketing and external content",
     marketingBody: "Advertising and YouTube videos when you play them. No advertising is currently enabled.",
     policy: "Cookie policy",
+    privacy: "Privacy policy",
     settings: "Cookie settings",
     alwaysOn: "Always on",
     close: "Close without changing",
@@ -79,8 +82,12 @@ function getServerConsentSnapshot(): string | null {
   return null;
 }
 
+const LEGAL_SLUGS = ["aviso-legal", "legal-notice", "privacidad", "privacy", "cookies"];
+
 export function CookieConsent() {
   const locale = useLocale();
+  const pathname = usePathname();
+  const onLegalPage = LEGAL_SLUGS.some((slug) => pathname?.endsWith(`/${slug}`));
   const t = copy[locale];
   const cookieHeader = useSyncExternalStore(subscribeToConsent, getConsentSnapshot, getServerConsentSnapshot);
   const consent: CookieConsentValue | null | undefined =
@@ -113,7 +120,7 @@ export function CookieConsent() {
   // First visit (no choice stored yet): blocking modal. Reopening from the
   // footer is a normal, closable panel.
   const blocking = consent === null && !reopened;
-  const visible = consent !== undefined && (consent === null || configuring);
+  const visible = consent !== undefined && !onLegalPage && (consent === null || configuring);
 
   useEffect(() => {
     if (!visible || !blocking) return;
@@ -179,6 +186,10 @@ export function CookieConsent() {
         {t.body}{" "}
         <Link className="underline decoration-accent underline-offset-4 hover:text-primary" href={`/${locale}/cookies`}>
           {t.policy}
+        </Link>{" "}
+        ·{" "}
+        <Link className="underline decoration-accent underline-offset-4 hover:text-primary" href={`/${locale}/${locale === "es" ? "privacidad" : "privacy"}`}>
+          {t.privacy}
         </Link>
         .
       </p>

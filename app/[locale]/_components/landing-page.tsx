@@ -180,7 +180,13 @@ const projects: readonly LandingProject[] = [
   {
     description: "Software de gestión clínica veterinaria con historiales y agenda digital.",
     name: "Clinvetia",
-    stack: ["Angular", "TypeScript", "UI/UX"],
+    stack: ["Next.js", "TypeScript", "IA", "WhatsApp"],
+    demo: {
+      url: "https://clinvetia.com",
+      adminUrl: "https://clinvetia.com/admin",
+      user: "demo@clinvetia.com",
+      password: "Demo1234!",
+    },
   },
   {
     description: "Aplicación empresarial para la gestión de proyectos y recursos.",
@@ -554,9 +560,8 @@ function ContactSection() {
             <div className="border-t border-border pt-space-md">
               <p className="mb-space-sm font-mono text-mono-code text-on-surface-variant">{t("[ REDES SIN RUIDO ]")}</p>
               <div className="flex flex-wrap gap-space-sm font-mono text-mono-code">
-                <a className="bg-surface-container-high px-space-sm py-space-xs text-on-surface transition-colors hover:bg-surface-container-highest hover:text-primary" href="#contacto">[ GITHUB ]</a>
+                <a className="bg-surface-container-high px-space-sm py-space-xs text-on-surface transition-colors hover:bg-surface-container-highest hover:text-primary" href="https://github.com/jmmolins87" rel="noreferrer" target="_blank">[ GITHUB ]</a>
                 <a className="bg-surface-container-high px-space-sm py-space-xs text-on-surface transition-colors hover:bg-surface-container-highest hover:text-primary" href="#contacto">[ LINKEDIN ]</a>
-                <a className="bg-surface-container-high px-space-sm py-space-xs text-on-surface transition-colors hover:bg-surface-container-highest hover:text-primary" href="#contacto">[ X / TWITTER ]</a>
               </div>
             </div>
           </div>
