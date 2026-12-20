@@ -19,6 +19,12 @@ export type LandingProject = {
   description: string;
   name: string;
   stack: readonly string[];
+  demo?: {
+    url: string;
+    adminUrl: string;
+    user: string;
+    password: string;
+  };
 };
 
 export function LandingProjects({ projects }: Readonly<{ projects: readonly LandingProject[] }>) {
@@ -67,6 +73,19 @@ export function LandingProjects({ projects }: Readonly<{ projects: readonly Land
           </CardHeader>
           <CardContent className="flex h-full flex-col justify-between gap-space-xl">
             <p className="text-body-md text-on-surface-variant">{project.description}</p>
+            {project.demo ? (
+              <div className="grid gap-space-sm border border-border bg-surface-container-low px-space-md py-space-sm font-mono text-mono-code">
+                <span className="uppercase tracking-[0.08em] text-accent">{t("Demo en vivo")}</span>
+                <span>{t("Usuario")}: {project.demo.user}</span>
+                <span>{t("Contraseña")}: {project.demo.password}</span>
+                <span className="flex flex-wrap gap-space-sm">
+                  <a className="border border-accent px-space-sm py-space-xs uppercase text-primary hover:bg-surface-container-high" href={project.demo.adminUrl} rel="noreferrer" target="_blank">{t("Entrar al dashboard")}</a>
+                  <a className="border border-border px-space-sm py-space-xs uppercase text-on-surface-variant hover:text-primary" href={project.demo.url} rel="noreferrer" target="_blank">clinvetia.com</a>
+                  <button className="border border-border px-space-sm py-space-xs uppercase text-on-surface-variant hover:text-primary" onClick={() => void navigator.clipboard?.writeText(`${project.demo?.user} / ${project.demo?.password}`)} type="button">{t("Copiar acceso")}</button>
+                </span>
+                <span className="text-on-surface-variant">{t("Datos ficticios que se resetean al cerrar sesión.")}</span>
+              </div>
+            ) : null}
             <div className="grid gap-space-sm border-t border-border pt-space-md">
               <span className="font-mono text-mono-code uppercase tracking-[0.08em] text-on-surface-variant">{t("Stack / implementación")}</span>
               <div className="flex flex-wrap gap-space-xs">
