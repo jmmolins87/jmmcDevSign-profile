@@ -6,11 +6,14 @@ import { motion } from "motion/react";
 import { useActionState, useState } from "react";
 
 import { submitContact } from "@/app/[locale]/_components/contact-action";
+import { PrivacyLink } from "@/app/[locale]/_components/legal-links";
+import { useLocale } from "@/app/lib/locale-context";
 import { projectScopes } from "@/app/[locale]/_components/contact-scopes";
 import { usePrefersReducedMotion } from "@/app/[locale]/_components/use-prefers-reduced-motion";
 
 export function ContactForm() {
   const t = usePublicCopy();
+  const locale = useLocale();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [scope, setScope] = useState<string>(projectScopes[0].value);
@@ -86,6 +89,14 @@ export function ContactForm() {
           value={message}
         />
       </div>
+
+      <p className="text-body-sm text-on-surface-variant">
+        {locale === "es"
+          ? "Al enviar aceptas que tratemos tus datos para responder a tu consulta, conforme a la "
+          : "By sending this form you agree that we process your data to answer your enquiry, as described in our "}
+        <PrivacyLink />
+        {locale === "es" ? "." : " policy."}
+      </p>
 
       <div className="flex flex-col items-start justify-between gap-space-md pt-space-xs sm:flex-row sm:items-center">
         <motion.button

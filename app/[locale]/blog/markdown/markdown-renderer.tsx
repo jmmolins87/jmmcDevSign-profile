@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
+import { YouTubeFacade } from "@/app/[locale]/blog/markdown/youtube-facade";
 
 const INLINE_TOKEN_PATTERN = /(!?\[[^\]\n]*\]\([^\s)]+\)|\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/gu;
 const HTML_BLOCK_PATTERN = /<\/?(?:script|style|iframe|object|embed)\b[^>]*>[\s\S]*?<\/?(?:script|style|iframe|object|embed)\s*>/giu;
@@ -119,19 +120,7 @@ function renderBlocks(markdown: string): ReactNode[] {
     const youtubeVideoId = getYouTubeVideoId(line);
     if (youtubeVideoId) {
       index += 1;
-      blocks.push(
-        <div className="mx-auto aspect-[9/16] w-full max-w-sm border border-border bg-surface-container-lowest" key={`youtube-${index}`}>
-          <iframe
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            className="h-full w-full"
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-            src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}`}
-            title="YouTube video"
-          />
-        </div>,
-      );
+      blocks.push(<YouTubeFacade key={`youtube-${index}`} videoId={youtubeVideoId} />);
       continue;
     }
 

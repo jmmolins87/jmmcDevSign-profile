@@ -11,6 +11,7 @@ import type { AuthLocaleDraft } from "@/app/[locale]/login/auth-locale-handoff";
 import { PasswordFields } from "@/app/[locale]/login/password-fields";
 import { SocialAuthOptions } from "@/app/[locale]/login/social-auth-options";
 import { Button, CheckboxField, InputField } from "@/app/components/ui";
+import { PrivacyLink } from "@/app/[locale]/_components/legal-links";
 import { useLocale } from "@/app/lib/locale-context";
 
 type SafeRegistrationDraft = Pick<AuthLocaleDraft, "email" | "fullName" | "requestedRole">;
@@ -96,6 +97,11 @@ export function RegistrationPanel({ completeRequest = false, initialDraft, onSaf
           name="termsAccepted"
           required
         />
+        <p className="text-body-sm text-on-surface-variant">
+          {locale === "es" ? "Consulta cómo tratamos tus datos en la " : "See how we process your data in our "}
+          <PrivacyLink />
+          {locale === "es" ? "." : " policy."}
+        </p>
         <AuthFeedback feedback={feedback} />
         <Button disabled={pending} type="submit" variant="primary">
           {t(pending ? "Enviando solicitud…" : completeRequest ? "Solicitar acceso" : "Crear cuenta")}

@@ -9,6 +9,7 @@ import Image from "next/image";
 import Link from "@/app/components/site-link";
 
 import { ContactForm } from "@/app/[locale]/_components/contact-form";
+import { LegalLinks } from "@/app/[locale]/_components/legal-links";
 import { LandingCapabilities } from "@/app/[locale]/_components/landing-capabilities";
 import { LandingDemos } from "@/app/[locale]/_components/landing-demos";
 import { LandingHeroMotion } from "@/app/[locale]/_components/landing-hero-motion";
@@ -578,6 +579,7 @@ function LandingFooter() {
         <span className="sm:justify-self-center">{"{ STATUS: ALL SYSTEMS OPERATIONAL ✦ }"}</span>
         <a className="transition-colors hover:text-primary sm:justify-self-end" href="mailto:hola@jmmcdevsign.es">hola@jmmcdevsign.es</a>
       </div>
+      <LegalLinks className="mt-space-md justify-center sm:justify-start" />
     </footer>
   );
 }

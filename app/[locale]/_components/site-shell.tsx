@@ -11,6 +11,7 @@ import { Suspense } from "react";
 
 import { LandingShell } from "@/app/[locale]/_components/landing-shell";
 import { LanguageSelector } from "@/app/[locale]/_components/language-selector";
+import { LegalLinks } from "@/app/[locale]/_components/legal-links";
 import { MobileMenu } from "@/app/[locale]/_components/mobile-menu";
 import { PrimaryNav } from "@/app/[locale]/_components/primary-nav";
 import { ThemeSelector } from "@/app/[locale]/_components/theme-selector";
@@ -111,6 +112,7 @@ function StandardSiteShell({ adminLink, mobileAdminItem, children }: SiteShellPr
             >
               {t("sitio canónico")}</a>
           </nav>
+          <LegalLinks />
         </div>
       </footer>
     </div>
