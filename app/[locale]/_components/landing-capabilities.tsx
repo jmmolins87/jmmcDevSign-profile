@@ -83,6 +83,21 @@ const skillGroups: readonly SkillGroup[] = [
     ],
     stack: "CLAUDE / N8N / WHATSAPP",
   },
+  {
+    description: "Diseño de producto orientado a impacto: research, prototipado y sistemas de diseño que escalan con el desarrollo y reducen retrabajo.",
+    index: "05",
+    label: "Diseño UX/UI",
+    skills: [
+      { icon: "🎯", label: "Design Systems", score: 85 },
+      { icon: "🖌️", label: "Figma", score: 80 },
+      { icon: "🧪", label: "Prototipado", score: 80 },
+      { icon: "♿", label: "Accesibilidad WCAG", score: 75 },
+      { icon: "🅰️", label: "Adobe Photoshop", score: 75 },
+      { icon: "✒️", label: "Adobe Illustrator", score: 70 },
+      { icon: "📐", label: "Adobe XD", score: 65 },
+    ],
+    stack: "FIGMA / ADOBE / DESIGN SYSTEMS",
+  },
 ];
 
 function SkillGroupCard({ group, isVisible, setSkillGroup }: Readonly<{ group: SkillGroup; isVisible: boolean; setSkillGroup: (element: HTMLElement | null, index: string) => void }>) {
