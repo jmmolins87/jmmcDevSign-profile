@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CookieConsent } from "@/app/[locale]/_components/cookie-consent";
 import { SiteShell } from "@/app/[locale]/_components/site-shell";
 import { AdminNavigation } from "@/app/[locale]/auth/admin-navigation";
 import { isLocale } from "@/app/lib/i18n";
@@ -25,6 +26,7 @@ export default async function PublicLayout({
       >
         {children}{modal}
       </SiteShell>
+      <CookieConsent />
     </LocaleProvider>
   );
 }
