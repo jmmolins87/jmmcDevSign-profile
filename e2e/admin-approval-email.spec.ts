@@ -141,7 +141,6 @@ test("an administrator can block, restore and delete an editor without deleting 
     await title.fill(draftTitle);
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByText("Borrador guardado.")).toBeVisible();
-    const postId = await page.getByLabel("Publicación activa").inputValue();
 
     await signInLocalAccount(adminPage, admin);
     await adminPage.getByRole("link", { name: "Usuarios registrados" }).click();
@@ -163,7 +162,7 @@ test("an administrator can block, restore and delete an editor without deleting 
     await expect(row).toHaveCount(0);
 
     await adminPage.goto(new URL("/es/blog/editor", adminPage.url()).href);
-    await adminPage.getByLabel("Publicación activa").selectOption(postId);
+    await adminPage.getByRole("button", { name: new RegExp(draftTitle) }).click();
     await expect(adminPage.getByLabel("Título editorial")).toHaveValue(draftTitle);
   } finally {
     await adminPage.close();

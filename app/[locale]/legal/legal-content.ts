@@ -75,7 +75,8 @@ export const legalDocuments: Record<Locale, Record<LegalPageKey, LegalDocument>>
             "Formulario de contacto: nombre, correo electrónico, tipo de proyecto y mensaje, para responder a tu consulta y, si procede, preparar una propuesta. Base legal: tu consentimiento al enviar el formulario y, en su caso, la aplicación de medidas precontractuales a petición tuya.",
             "Cuentas de miembros y acceso editorial: nombre, correo, credenciales cifradas y rol asignado, para gestionar el acceso, la seguridad y la publicación de contenidos. Base legal: ejecución de la relación de acceso y consentimiento en el registro.",
             "Datos técnicos de navegación: dirección IP y registros de servidor generados por el alojamiento, para seguridad, diagnóstico y prevención de abusos. Base legal: interés legítimo en mantener el sitio seguro y operativo.",
-            "Cookies y almacenamiento local: solo los descritos en la política de cookies. Las categorías de analítica y marketing requieren tu consentimiento previo y actualmente no hay ningún script de analítica ni de publicidad activo.",
+            "Medición propia de audiencia: solo si aceptas la categoría de analítica, se cuentan de forma agregada por día las visitas, páginas vistas y clics en enlaces del blog (página, origen agrupado, dispositivo, país e idioma), sin guardar tu IP ni identificadores y sin herramientas de terceros. Se conserva 24 meses. Base legal: tu consentimiento, revocable desde «Configurar cookies».",
+            "Cookies y almacenamiento local: solo los descritos en la política de cookies. La categoría de marketing requiere tu consentimiento previo y no hay publicidad activa.",
           ],
         },
         {
@@ -125,12 +126,12 @@ export const legalDocuments: Record<Locale, Record<LegalPageKey, LegalDocument>>
       eyebrow: "{ COOKIES }",
       title: "Política de cookies",
       updated: "Última actualización: 20 de diciembre de 2026.",
-      intro: "Este sitio usa solo las cookies y el almacenamiento local necesarios para funcionar, salvo que aceptes otras categorías en el panel de configuración. Actualmente no hay analítica ni publicidad activas.",
+      intro: "Este sitio usa solo las cookies y el almacenamiento local necesarios para funcionar, salvo que aceptes otras categorías en la modal de configuración. La analítica es propia y agregada; no hay publicidad ni analítica de terceros.",
       sections: [
         {
           heading: "Qué son y cómo se gestionan",
           paragraphs: [
-            "Las cookies y tecnologías similares (como el almacenamiento local del navegador) guardan información en tu dispositivo. Las estrictamente necesarias no requieren consentimiento. Las de analítica y marketing solo se activarían si las aceptas; puedes aceptar, rechazar o configurar cada categoría en el banner y cambiar tu elección en cualquier momento desde «Configurar cookies» en el pie de página. Tu elección se guarda durante 12 meses.",
+            "Las cookies y tecnologías similares (como el almacenamiento local del navegador) guardan información en tu dispositivo. Las estrictamente necesarias no requieren consentimiento. La analítica propia y el marketing solo se activan si los aceptas; puedes aceptar, rechazar o configurar cada categoría en la modal inicial y cambiar tu elección en cualquier momento desde «Configurar cookies» en el pie de página. Tu elección se guarda durante 12 meses.",
           ],
         },
         {
@@ -146,9 +147,9 @@ export const legalDocuments: Record<Locale, Record<LegalPageKey, LegalDocument>>
           ],
         },
         {
-          heading: "Analítica y publicidad futuras",
+          heading: "Analítica propia y publicidad",
           paragraphs: [
-            "El sistema está preparado para activar en el futuro herramientas de analítica o publicidad, pero ninguna está activa hoy. Si se activan, solo cargarán tras tu consentimiento para su categoría y esta política se actualizará antes con su detalle.",
+            "Si aceptas la categoría de analítica, el sitio cuenta visitas, páginas vistas y clics en enlaces del blog de forma agregada por día (página, origen agrupado, dispositivo, país e idioma), sin guardar tu dirección IP, sin identificadores de visitante y sin herramientas de terceros como Google Analytics. Para saber si es una visita nueva se usa un marcador temporal de sesión en tu navegador que desaparece al cerrarlo. Las cuentas de administración y edición no se cuentan. Los contadores se conservan 24 meses. No hay publicidad activa; si se activara, solo cargaría tras tu consentimiento para la categoría de marketing y esta política se actualizaría antes.",
           ],
         },
         {
@@ -215,7 +216,8 @@ export const legalDocuments: Record<Locale, Record<LegalPageKey, LegalDocument>>
             "Contact form: name, email address, project type and message, to answer your enquiry and, where relevant, prepare a proposal. Legal basis: your consent when sending the form and, where applicable, pre-contractual steps at your request.",
             "Member and editorial accounts: name, email, encrypted credentials and assigned role, to manage access, security and content publishing. Legal basis: performance of the access relationship and consent at registration.",
             "Technical browsing data: IP address and server logs generated by hosting, for security, diagnostics and abuse prevention. Legal basis: legitimate interest in keeping the site secure and operational.",
-            "Cookies and local storage: only those described in the cookie policy. Analytics and marketing categories require your prior consent, and no analytics or advertising script is currently enabled.",
+            "Our own audience measurement: only if you accept the analytics category, visits, pageviews and blog link clicks are counted in daily aggregate form (page, grouped source, device, country and language), with no IP address or identifiers stored and no third-party tools. Kept for 24 months. Legal basis: your consent, withdrawable via “Cookie settings”.",
+            "Cookies and local storage: only those described in the cookie policy. The marketing category requires your prior consent and no advertising is enabled.",
           ],
         },
         {
@@ -265,12 +267,12 @@ export const legalDocuments: Record<Locale, Record<LegalPageKey, LegalDocument>>
       eyebrow: "{ COOKIES }",
       title: "Cookie policy",
       updated: "Last updated: 20 December 2026.",
-      intro: "This site uses only the cookies and local storage needed to work, unless you accept other categories in the settings panel. No analytics or advertising is currently enabled.",
+      intro: "This site uses only the cookies and local storage needed to work, unless you accept other categories in the settings modal. Analytics is our own and aggregated; there is no advertising or third-party analytics.",
       sections: [
         {
           heading: "What they are and how they are managed",
           paragraphs: [
-            "Cookies and similar technologies (such as browser local storage) store information on your device. Strictly necessary ones do not require consent. Analytics and marketing cookies would only be enabled if you accept them; you can accept, reject or configure each category in the banner and change your choice at any time via “Cookie settings” in the footer. Your choice is stored for 12 months.",
+            "Cookies and similar technologies (such as browser local storage) store information on your device. Strictly necessary ones do not require consent. Our own analytics and marketing are only enabled if you accept them; you can accept, reject or configure each category in the initial modal and change your choice at any time via “Cookie settings” in the footer. Your choice is stored for 12 months.",
           ],
         },
         {
@@ -286,9 +288,9 @@ export const legalDocuments: Record<Locale, Record<LegalPageKey, LegalDocument>>
           ],
         },
         {
-          heading: "Future analytics and advertising",
+          heading: "Our own analytics and advertising",
           paragraphs: [
-            "The system is ready to enable analytics or advertising tools in the future, but none is enabled today. If they are enabled, they will only load after your consent for their category and this policy will be updated beforehand with the details.",
+            "If you accept the analytics category, the site counts visits, pageviews and blog link clicks in daily aggregate form (page, grouped source, device, country and language), with no IP address stored, no visitor identifiers and no third-party tools such as Google Analytics. A temporary session marker in your browser, deleted when you close it, tells whether it is a new visit. Admin and editor accounts are not counted. Counters are kept for 24 months. No advertising is enabled; if it were, it would only load after your consent to the marketing category and this policy would be updated beforehand.",
           ],
         },
         {

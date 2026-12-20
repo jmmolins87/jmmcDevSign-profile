@@ -1,22 +1,15 @@
 import { useId, type ReactNode } from "react";
 
-import styles from "./loading-logo.module.css";
-
 export function LoadingState({ label = "Cargando datos", variant = "inline" }: { label?: string; variant?: "inline" | "page" }) {
   const page = variant === "page";
 
   return (
     <div
-      className={`flex items-center text-body-md text-on-surface-variant ${page ? "flex-col gap-space-sm text-center" : "gap-space-sm py-space-lg"}`}
+      className={`flex items-center font-mono text-mono-code uppercase tracking-[0.16em] text-on-surface-variant ${page ? "flex-col gap-space-sm text-center" : "gap-space-sm py-space-lg"}`}
+      data-loading-literal=""
       role="status"
     >
-      <span aria-hidden="true" className={`${styles.logo}${page ? ` ${styles.page}` : ""}`} data-loading-logo>
-        <span className={styles.leftBrace} />
-        <span className={styles.monogram} />
-        <span className={styles.star} />
-        <span className={styles.rightBrace} />
-      </span>
-      <span>{label}</span>
+      <span className="animate-pulse">{label}</span>
     </div>
   );
 }

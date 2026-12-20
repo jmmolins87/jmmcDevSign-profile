@@ -21,7 +21,7 @@ export async function updateEditorialUser(_previous: AuthActionFeedback, form: F
   const userId = form.get("userId");
   const action = form.get("userAction");
   if (!isRequestId(userId) || userId === access.userId ||
-      (action !== "block-user" && action !== "unblock-user" && action !== "delete-user" && action !== "resend-user-code")) {
+      (action !== "block-user" && action !== "unblock-user" && action !== "delete-user" && action !== "resend-user-code" && action !== "change-role")) {
     return failed("Selecciona una cuenta y una acción válidas.");
   }
   const actorId = access.userId;
@@ -35,6 +35,21 @@ export async function updateEditorialUser(_previous: AuthActionFeedback, form: F
         p_actor_id: actorId, p_user_id: targetId, p_action: event, p_result: result,
       });
       if (error) console.warn("[admin-users] audit unavailable", { action, result });
+    }
+
+    if (action === "change-role") {
+      const role = form.get("role");
+      if (role !== "editor" && role !== "revisor") return failed("Selecciona un rol válido.");
+      const { data, error } = await (service as unknown as {
+        rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+      }).rpc("change_editorial_role", { p_actor_id: actorId, p_user_id: targetId, p_role: role });
+      if (error || data !== "applied") {
+        return failed(data === "protected"
+          ? "La cuenta administradora está protegida."
+          : "No se pudo cambiar el rol. La migración del panel debe estar aplicada y la cuenta activa.");
+      }
+      refresh();
+      return { status: "success", message: "Rol actualizado." };
     }
 
     let message: string;

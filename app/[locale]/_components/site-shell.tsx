@@ -17,15 +17,16 @@ import { PrimaryNav } from "@/app/[locale]/_components/primary-nav";
 import { ThemeSelector } from "@/app/[locale]/_components/theme-selector";
 
 type SiteShellProps = Readonly<{
+  accountMenu?: React.ReactNode;
   adminLink?: React.ReactNode;
   mobileAdminItem?: React.ReactNode;
   children: React.ReactNode;
 }>;
 
-export function SiteShell({ adminLink, mobileAdminItem, children }: SiteShellProps) {
+export function SiteShell({ accountMenu, adminLink, mobileAdminItem, children }: SiteShellProps) {
   return (
     <Suspense fallback={<SiteShellFallback>{children}</SiteShellFallback>}>
-      <PathAwareSiteShell adminLink={adminLink} mobileAdminItem={mobileAdminItem}>{children}</PathAwareSiteShell>
+      <PathAwareSiteShell accountMenu={accountMenu} adminLink={adminLink} mobileAdminItem={mobileAdminItem}>{children}</PathAwareSiteShell>
     </Suspense>
   );
 }
@@ -38,17 +39,17 @@ function SiteShellFallback({ children }: SiteShellProps) {
   );
 }
 
-function PathAwareSiteShell({ adminLink, mobileAdminItem, children }: SiteShellProps) {
+function PathAwareSiteShell({ accountMenu, adminLink, mobileAdminItem, children }: SiteShellProps) {
   const segment = useSelectedLayoutSegment();
 
   if (segment === null) {
-    return <LandingShell>{children}</LandingShell>;
+    return <LandingShell accountMenu={accountMenu}>{children}</LandingShell>;
   }
 
-  return <StandardSiteShell adminLink={adminLink} mobileAdminItem={mobileAdminItem}>{children}</StandardSiteShell>;
+  return <StandardSiteShell accountMenu={accountMenu} adminLink={adminLink} mobileAdminItem={mobileAdminItem}>{children}</StandardSiteShell>;
 }
 
-function StandardSiteShell({ adminLink, mobileAdminItem, children }: SiteShellProps) {
+function StandardSiteShell({ accountMenu, adminLink, mobileAdminItem, children }: SiteShellProps) {
   const locale = useLocale();
   const t = usePublicCopy();
   return (
@@ -78,11 +79,7 @@ function StandardSiteShell({ adminLink, mobileAdminItem, children }: SiteShellPr
           <div className="flex items-center gap-space-sm">
             <ThemeSelector />
             <LanguageSelector />
-            <Link
-              className="hidden min-h-10 items-center border border-border px-space-md font-headline text-label-caps uppercase tracking-[0.08em] text-on-surface-variant hover:border-accent hover:text-primary sm:inline-flex"
-              href={localePath("/es/login", locale)}
-            >
-              {t("[ Acceder ]")}</Link>
+            {accountMenu}
             <MobileMenu adminItem={mobileAdminItem} />
           </div>
         </div>

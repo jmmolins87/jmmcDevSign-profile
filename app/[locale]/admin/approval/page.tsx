@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { SurfaceHeader } from "@/app/[locale]/_components/surface-header";
+import { AdminShell } from "@/app/[locale]/admin/_components/admin-shell";
 import { ApprovalPanel } from "@/app/[locale]/admin/approval/approval-panel";
 import { managedAuthText } from "@/app/[locale]/auth/managed-copy";
 import { isMembershipDecision, isRequestId } from "@/app/[locale]/auth/managed-types";
@@ -60,18 +60,15 @@ export default async function ApprovalPage({ params, searchParams }: PageProps<"
   const { locale: value } = await params;
   const locale = isLocale(value) ? value : "es";
   return (
-    <main className="min-h-[calc(100svh-4rem)] bg-surface-lowest px-margin py-space-2xl sm:px-margin-tablet lg:px-margin-desktop">
-      <div className="mx-auto grid w-full max-w-[var(--layout-content-max)] gap-space-xl">
-        <SurfaceHeader
-          description={managedAuthText(locale, "Revisa solicitudes de acceso y confirma las decisiones de acceso editorial.")}
-          eyebrow={managedAuthText(locale, "Aprobaciones")}
-          id="approval-title"
-          title={managedAuthText(locale, "Aprobación de accesos")}
-        />
-        <Suspense fallback={<p role="status">{managedAuthText(locale, "Cargando solicitudes…")}</p>}>
-          <ApprovalRequests locale={locale} searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </main>
+    <AdminShell
+      description={managedAuthText(locale, "Revisa solicitudes de acceso y confirma las decisiones de acceso editorial.")}
+      locale={locale}
+      section="approvals"
+      title={managedAuthText(locale, "Aprobación de accesos")}
+    >
+      <Suspense fallback={<p className="animate-pulse font-mono text-mono-code uppercase tracking-[0.16em] text-on-surface-variant" role="status">{managedAuthText(locale, "Cargando solicitudes…")}</p>}>
+        <ApprovalRequests locale={locale} searchParams={searchParams} />
+      </Suspense>
+    </AdminShell>
   );
 }

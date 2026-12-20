@@ -12,6 +12,8 @@ export type EditorialUser = {
   role: UserRole | null;
   blocked: boolean;
   status: "unconfirmed" | "registered" | "pending" | "approved" | "active" | "rejected";
+  lastSignInAt: string | null;
+  createdAt: string | null;
 };
 
 export async function listEditorialUsers(client: SupabaseClient<Database>, page: number) {
@@ -34,7 +36,7 @@ export async function listEditorialUsers(client: SupabaseClient<Database>, page:
     const blocked = Boolean(user.banned_until && Date.parse(user.banned_until) > Date.now());
     const status = membership?.status === "active" ? "active"
       : requestByUser.get(user.id) ?? (user.email_confirmed_at ? "registered" : "unconfirmed");
-    return { id: user.id, email: user.email ?? null, role: membership?.role ?? null, blocked, status };
+    return { id: user.id, email: user.email ?? null, role: membership?.role ?? null, blocked, status, lastSignInAt: user.last_sign_in_at ?? null, createdAt: user.created_at ?? null };
   });
   return { users, lastPage: data.lastPage, nextPage: data.nextPage };
 }

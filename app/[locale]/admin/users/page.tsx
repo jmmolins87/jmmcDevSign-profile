@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { SurfaceHeader } from "@/app/[locale]/_components/surface-header";
+import { adminCopy } from "@/app/[locale]/admin/_components/admin-copy";
+import { AdminShell } from "@/app/[locale]/admin/_components/admin-shell";
 import { listEditorialUsers } from "@/app/[locale]/admin/users/user-directory";
 import { UsersTable } from "@/app/[locale]/admin/users/users-table";
 import { managedAuthText } from "@/app/[locale]/auth/managed-copy";
@@ -46,18 +47,10 @@ export default async function EditorialUsersPage({ params, searchParams }: PageP
   const { locale: value } = await params;
   const locale = isLocale(value) ? value : "es";
   return (
-    <main className="min-h-[calc(100svh-4rem)] bg-surface-lowest px-margin py-space-2xl sm:px-margin-tablet lg:px-margin-desktop">
-      <div className="mx-auto grid w-full max-w-[var(--layout-content-max)] gap-space-xl">
-        <SurfaceHeader
-          description={managedAuthText(locale, "Gestiona el acceso y la activación de las cuentas editoriales.")}
-          eyebrow={managedAuthText(locale, "Administración")}
-          id="editorial-users-title"
-          title={managedAuthText(locale, "Usuarios registrados")}
-        />
-        <Suspense fallback={<p role="status">{managedAuthText(locale, "Cargando usuarios…")}</p>}>
-          <Directory locale={locale} searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </main>
+    <AdminShell description={adminCopy[locale].usersBody} locale={locale} section="users" title={managedAuthText(locale, "Usuarios registrados")}>
+      <Suspense fallback={<p className="animate-pulse font-mono text-mono-code uppercase tracking-[0.16em] text-on-surface-variant" role="status">{managedAuthText(locale, "Cargando usuarios…")}</p>}>
+        <Directory locale={locale} searchParams={searchParams} />
+      </Suspense>
+    </AdminShell>
   );
 }

@@ -149,14 +149,13 @@ test.describe("post editor and public posts", () => {
   test("persists private revisions, prevents concurrent overwrites, schedules and withdraws a document", async ({ page, editor, browser }) => {
     await signInLocalAccount(page, editor);
     await page.goto("/es/blog/editor");
-    const selector = page.getByLabel("Publicación activa");
     await expect(page.getByRole("heading", { name: "No hay una pieza activa" })).toBeVisible();
     await page.getByRole("tab", { name: "Publicadas" }).click();
-    await expect(selector.getByRole("option", { name: /El ocaso de los microservicios caóticos/u })).toBeAttached();
+    await expect(page.getByRole("button", { name: /El ocaso de los microservicios caóticos/u })).toBeVisible();
     await page.getByRole("button", { name: "Nuevo borrador" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Nuevo borrador creado." })).toBeVisible();
 
-    const id = await selector.inputValue();
+    const id = await page.locator("[data-post-id][aria-current]").getAttribute("data-post-id");
     const slug = `prueba-editorial-${randomUUID()}`;
     const path = `/es/blog/${slug}`;
     const title = page.getByLabel("Título editorial");
@@ -165,7 +164,7 @@ test.describe("post editor and public posts", () => {
     await expect(page.getByRole("status").filter({ hasText: "Borrador guardado." })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading", { name: "No hay una pieza activa" })).toBeVisible();
-    await selector.selectOption(id);
+    await page.locator(`[data-post-id="${id}"]`).click();
     await expect(title).toHaveValue("Borrador incompleto");
     expect((await page.request.get(path)).status()).toBe(404);
 
@@ -178,7 +177,7 @@ test.describe("post editor and public posts", () => {
     await title.fill("Versión autoguardada");
     await expect(page.getByRole("status").filter({ hasText: "Autoguardado." })).toBeVisible();
     await page.reload();
-    await selector.selectOption(id);
+    await page.locator(`[data-post-id="${id}"]`).click();
     await expect(title).toHaveValue("Versión autoguardada");
 
     const coverAlt = `Portada editorial de prueba ${slug}`;
@@ -191,7 +190,7 @@ test.describe("post editor and public posts", () => {
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Borrador guardado." })).toBeVisible();
     await page.reload();
-    await selector.selectOption(id);
+    await page.locator(`[data-post-id="${id}"]`).click();
     await expect(page.getByRole("img", { name: coverAlt })).toBeVisible();
 
     const secondContext = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
@@ -199,7 +198,7 @@ test.describe("post editor and public posts", () => {
       const secondPage = await secondContext.newPage();
       await signInLocalAccount(secondPage, editor);
       await secondPage.goto(new URL("/es/blog/editor", page.url()).toString());
-      await secondPage.getByLabel("Publicación activa").selectOption(id);
+      await secondPage.locator(`[data-post-id="${id}"]`).click();
 
       await title.fill("Versión pública");
       await page.getByRole("button", { name: "Publicar", exact: true }).click();
@@ -236,7 +235,7 @@ test.describe("post editor and public posts", () => {
     await page.getByRole("button", { name: "Programar", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Publicación programada." })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Programadas" })).toHaveAttribute("aria-selected", "true");
-    await expect(selector.getByRole("option", { name: /Cambios privados · Programado.*UTC/u })).toBeAttached();
+    await expect(page.getByRole("button", { name: /Cambios privados · Programado/u })).toBeVisible();
 
     const secondSchedule = await openInspector(page);
     await secondSchedule.getByLabel("Fecha programada (UTC)").fill("2099-12-02T09:00:00.000Z");
@@ -256,15 +255,15 @@ test.describe("post editor and public posts", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await signInLocalAccount(page, editor);
     await page.goto("/es/blog/editor");
-    const selector = page.getByLabel("Publicación activa");
-    await expect(selector).toBeVisible();
+    await expect(page.getByLabel("Publicaciones por página")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow).toBe(false);
 
     await page.getByRole("button", { name: "Nuevo borrador" }).click();
     await expect(page.getByLabel("Título editorial")).toHaveValue("");
-    await selector.focus();
-    await expect(selector).toBeFocused();
+    const pageSize = page.getByLabel("Publicaciones por página");
+    await pageSize.focus();
+    await expect(pageSize).toBeFocused();
     if (isMobileEditor(page)) {
       const opener = page.getByRole("button", { name: /ABRIR INSPECTOR/u });
       await opener.press("Enter");
