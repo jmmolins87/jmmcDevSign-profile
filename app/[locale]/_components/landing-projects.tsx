@@ -19,6 +19,7 @@ export type LandingProject = {
   description: string;
   name: string;
   stack: readonly string[];
+  url?: string;
   demo?: {
     url: string;
     adminUrl: string;
@@ -73,6 +74,7 @@ export function LandingProjects({ projects }: Readonly<{ projects: readonly Land
           </CardHeader>
           <CardContent className="flex h-full flex-col justify-between gap-space-xl">
             <p className="text-body-md text-on-surface-variant">{project.description}</p>
+            {project.url ? <a className="cursor-pointer font-mono text-mono-code uppercase tracking-[0.08em] text-accent hover:text-primary" href={project.url} rel="noreferrer" target="_blank">{t("Ver web")} ↗</a> : null}
             {project.demo ? (
               <div className="grid gap-space-sm border border-border bg-surface-container-low px-space-md py-space-sm font-mono text-mono-code">
                 <span className="uppercase tracking-[0.08em] text-accent">{t("Demo en vivo")}</span>
