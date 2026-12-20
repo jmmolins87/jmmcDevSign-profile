@@ -147,19 +147,19 @@ const projects: readonly LandingProject[] = [
     description: "Web corporativa de la compañía biofarmacéutica global especializada en dermatología médica: ciencia e I+D, áreas terapéuticas, noticias, inversores y sostenibilidad, con contenidos para profesionales sanitarios y pacientes.",
     name: "Almirall",
     url: "https://www.almirall.es/",
-    stack: ["Angular", "TypeScript", "SASS"],
+    stack: ["Next.js", "React", "JavaScript"],
   },
   {
     description: "Web oficial del club: actualidad, calendario y resultados, entradas, tienda oficial, Barça One y contenido multimedia para culers de todo el mundo, en varios idiomas.",
     name: "FC Barcelona",
     url: "https://www.fcbarcelona.es/",
-    stack: ["Angular", "TypeScript", "Node.js"],
+    stack: ["Pulselive", "JavaScript", "jQuery", "HTML5"],
   },
   {
     description: "Plataforma del modelo formativo del Barça: residencia de deportistas, programa Masia 360, educación, salud y acompañamiento integral a la cantera dentro y fuera del campo.",
     name: "La Masía FCB",
     url: "https://www.fcbarcelona.es/es/club/identidad/la-masia",
-    stack: ["Angular", "TypeScript", "UI/UX"],
+    stack: ["Pulselive", "JavaScript", "jQuery", "HTML5"],
   },
   {
     description: "Portal de seguros para particulares y empresas: coche, moto, hogar, salud, vida, mascotas y viajes, con cálculo de precio online, contratación, área de clientes, gestión de pólizas y Club Mapfre.",
@@ -177,7 +177,7 @@ const projects: readonly LandingProject[] = [
     description: "Portal del operador de telecomunicaciones: fibra, móvil 5G y televisión con contratación online, carrito de compra, área de cliente y gigas para compartir y acumular.",
     name: "Jazztel",
     url: "https://www.jazztel.com/",
-    stack: ["Angular", "JavaScript", "HTML5"],
+    stack: ["Next.js", "React", "CoreMedia", "JavaScript"],
   },
   {
     description: "Plataforma educativa digital con gestión de cursos, alumnado y contenido multimedia, panel de administración y experiencia de aprendizaje responsive.",
@@ -199,13 +199,13 @@ const projects: readonly LandingProject[] = [
     description: "Empresa de desarrollo de software del Grupo Sermicro: servicios IT multidisciplinares, integración de soluciones, portalización y gestión del conocimiento para sector público y privado, con casos en administración, energía y movilidad eléctrica.",
     name: "Dimática",
     url: "https://www.dimaticasoftware.com/",
-    stack: ["Angular", "TypeScript", "Material UI", "Tailwind CSS", "SASS", "Git"],
+    stack: ["WordPress", "PHP", "jQuery", "Toolset", "qTranslate-X"],
   },
   {
     description: "Web del centro oficial de educación superior musical de Cataluña: grado y máster en música, agenda de conciertos, admisiones y gestión académica para alumnado y profesorado.",
     name: "ESMUC",
     url: "https://www.esmuc.cat/",
-    stack: ["Angular", "TypeScript", "Tailwind"],
+    stack: ["WordPress", "PHP", "WPML", "jQuery"],
   },
   {
     description: "E-commerce de floristería en Segovia con catálogo, pedidos online y contenido gestionado con Storyblok como CMS headless, desplegado en Vercel.",
@@ -217,7 +217,7 @@ const projects: readonly LandingProject[] = [
     description: "Portal corporativo del grupo de servicios TIC: ciberseguridad, desarrollo de software, comunicaciones, despliegues, mantenimiento y soporte para grandes organizaciones.",
     name: "Sermicro",
     url: "https://gruposermicro.com/",
-    stack: ["Angular", "TypeScript", "SASS"],
+    stack: ["WordPress", "PHP", "jQuery", "Toolset", "qTranslate-X"],
   },
   {
     description: "Web corporativa de imprenta offset y digital: diseño gráfico y web, gran formato, rotulación, papelería e imagen corporativa para empresas.",
