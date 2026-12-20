@@ -38,17 +38,15 @@ export function MobileMenu({ adminItem }: { adminItem?: React.ReactNode } = {}) 
       <button
         aria-controls="mobile-navigation"
         aria-expanded={isOpen}
-        className="inline-flex min-h-10 items-center gap-space-sm border border-border px-space-md font-headline text-label-caps uppercase tracking-[0.08em] text-primary hover:bg-surface-high"
+        aria-label={isOpen ? t("Cerrar") : t("Menú")}
+        className="inline-flex size-11 shrink-0 items-center justify-center border border-border text-primary hover:bg-surface-high"
         onClick={toggleMenu}
+        title={isOpen ? t("Cerrar") : t("Menú")}
         type="button"
       >
-        <span aria-hidden="true" className="text-accent">
-          ✦ {/* taste-skill-ignore: brand mark from DESIGN.md */}
-        </span>
-        <span>{isOpen ? t("Cerrar") : t("Menú")}</span>
-        <span aria-hidden="true" className="font-mono text-mono-code text-on-surface-variant">{/* taste-skill-ignore: technical control token from DESIGN.md */}
-          {isOpen ? "{ X }" : "{ || }"}
-        </span>
+        <svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" viewBox="0 0 24 24" width="20">
+          {isOpen ? <path d="M5 5l14 14M19 5L5 19" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+        </svg>
       </button>
 
       <div

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale } from "@/app/lib/locale-context";
 
 export type ThemePreference = "dark" | "light" | "system";
@@ -50,13 +50,38 @@ function ThemeIcon({ theme }: { theme: ThemePreference }) {
 }
 
 const labels = {
-  es: { dark: "Usar tema oscuro", light: "Usar tema claro", system: "Usar tema del sistema", group: "Selector de tema" },
-  en: { dark: "Use dark theme", light: "Use light theme", system: "Use system theme", group: "Theme selector" },
+  es: { dark: "Usar tema oscuro", light: "Usar tema claro", system: "Usar tema del sistema", group: "Selector de tema", current: { dark: "oscuro", light: "claro", system: "del sistema" } },
+  en: { dark: "Use dark theme", light: "Use light theme", system: "Use system theme", group: "Theme selector", current: { dark: "dark", light: "light", system: "system" } },
 };
 
-export function ThemeSelector() {
+const themeOptions = ["dark", "light", "system"] as const;
+
+export function ThemeSelector({ dropdownPlacement = "down" }: Readonly<{ dropdownPlacement?: "down" | "up" }> = {}) {
   const locale = useLocale();
   const theme = useSyncExternalStore(subscribe, getThemeSnapshot, () => "dark" as ThemePreference);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setIsDropdownOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsDropdownOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isDropdownOpen]);
+
   function change(next: ThemePreference) {
     applyTheme(next);
     try {
@@ -66,8 +91,50 @@ export function ThemeSelector() {
       document.documentElement.setAttribute("data-theme-persistence", "memory");
     }
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+    setIsDropdownOpen(false);
   }
-  return <div aria-label={labels[locale].group} className="flex items-center border border-border font-mono text-mono-code" role="group">
-    {(["dark", "light", "system"] as const).map((option) => <button aria-label={labels[locale][option]} aria-pressed={theme === option} className={`inline-flex min-h-10 min-w-10 items-center justify-center px-space-sm hover:bg-surface-high active:bg-surface-highest ${theme === option ? "bg-surface-high text-primary" : "text-on-surface-variant"}`} key={option} onClick={() => change(option)} title={labels[locale][option]} type="button"><ThemeIcon theme={option} /></button>)}
-  </div>;
+
+  return (
+    <div className="relative shrink-0" ref={rootRef}>
+      {/* Mobile: a single icon button opening a dropdown, so the header never overflows. */}
+      <button
+        aria-expanded={isDropdownOpen}
+        aria-haspopup="menu"
+        aria-label={`${labels[locale].group}: ${labels[locale].current[theme]}`}
+        className="inline-flex size-11 items-center justify-center border border-border text-primary hover:bg-surface-high active:bg-surface-highest lg:hidden"
+        onClick={() => setIsDropdownOpen((value) => !value)}
+        ref={triggerRef}
+        title={labels[locale].group}
+        type="button"
+      >
+        <ThemeIcon theme={theme} />
+      </button>
+      {isDropdownOpen ? (
+        <div
+          aria-label={labels[locale].group}
+          className={`absolute right-0 z-[80] grid border border-border bg-background shadow-2xl lg:hidden ${dropdownPlacement === "up" ? "bottom-full mb-space-sm" : "top-full mt-space-sm"}`}
+          role="menu"
+        >
+          {themeOptions.map((option) => (
+            <button
+              aria-checked={theme === option}
+              aria-label={labels[locale][option]}
+              className={`inline-flex size-11 items-center justify-center hover:bg-surface-high active:bg-surface-highest ${theme === option ? "bg-surface-high text-primary" : "text-on-surface-variant"}`}
+              key={option}
+              onClick={() => change(option)}
+              role="menuitemradio"
+              title={labels[locale][option]}
+              type="button"
+            >
+              <ThemeIcon theme={option} />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {/* Desktop: segmented control, unchanged. */}
+      <div aria-label={labels[locale].group} className="hidden items-center border border-border font-mono text-mono-code lg:flex" role="group">
+        {themeOptions.map((option) => <button aria-label={labels[locale][option]} aria-pressed={theme === option} className={`inline-flex min-h-10 min-w-10 items-center justify-center px-space-sm hover:bg-surface-high active:bg-surface-highest ${theme === option ? "bg-surface-high text-primary" : "text-on-surface-variant"}`} key={option} onClick={() => change(option)} title={labels[locale][option]} type="button"><ThemeIcon theme={option} /></button>)}
+      </div>
+    </div>
+  );
 }

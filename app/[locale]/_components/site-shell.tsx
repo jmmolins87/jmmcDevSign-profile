@@ -61,7 +61,7 @@ function StandardSiteShell({ accountMenu, adminLink, mobileAdminItem, children }
         {t("Saltar al contenido")}</a>
 
       <header className="fixed inset-x-0 top-0 z-40 border-b border-border bg-background px-margin sm:px-margin-tablet lg:px-margin-desktop">{/* taste-skill-ignore: fixed shell rule from DESIGN.md */}
-        <div className="mx-auto flex min-h-16 w-full max-w-[var(--layout-content-max)] items-center justify-between gap-space-sm">
+        <div className="mx-auto flex min-h-16 w-full min-w-0 max-w-[var(--layout-content-max)] items-center justify-between gap-space-xs sm:gap-space-sm">
           <Link
             aria-label={t("Arquitectura JMMC, volver al portfolio")}
             className="flex min-h-10 items-center gap-space-sm text-primary"
@@ -76,7 +76,7 @@ function StandardSiteShell({ accountMenu, adminLink, mobileAdminItem, children }
 
           <PrimaryNav adminLink={adminLink} />
 
-          <div className="flex items-center gap-space-sm">
+          <div className="flex shrink-0 items-center gap-space-xs sm:gap-space-sm">
             <ThemeSelector />
             <LanguageSelector />
             {accountMenu}

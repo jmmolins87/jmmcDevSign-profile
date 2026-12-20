@@ -132,17 +132,21 @@ function LandingMenu() {
         aria-controls="landing-curtain-menu"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        className="inline-flex min-h-10 items-center gap-space-xs whitespace-nowrap border border-border px-space-sm font-headline text-label-caps uppercase tracking-[0.08em] text-primary transition-colors hover:bg-surface-high sm:gap-space-sm sm:px-space-md"
+        aria-label={isOpen ? t("Cerrar") : t("Menú")}
+        className="inline-flex size-11 shrink-0 items-center justify-center gap-space-xs whitespace-nowrap border border-border font-headline text-label-caps uppercase tracking-[0.08em] text-primary transition-colors hover:bg-surface-high lg:size-auto lg:min-h-10 lg:gap-space-sm lg:px-space-md"
         onClick={toggleMenu}
         type="button"
         whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
         transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
       >
-        <span aria-hidden="true" className="text-accent">
+        <svg aria-hidden="true" className="lg:hidden" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" viewBox="0 0 24 24" width="20">
+          {isOpen ? <path d="M5 5l14 14M19 5L5 19" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+        </svg>
+        <span aria-hidden="true" className="hidden text-accent lg:inline">
           ✦
         </span>
-        <span>{isOpen ? t("Cerrar") : t("Menú")}</span>
-        <span aria-hidden="true" className="hidden font-mono text-mono-code text-on-surface-variant sm:inline">
+        <span className="hidden lg:inline">{isOpen ? t("Cerrar") : t("Menú")}</span>
+        <span aria-hidden="true" className="hidden font-mono text-mono-code text-on-surface-variant lg:inline">
           {isOpen ? "{ X }" : "{ || }"}
         </span>
       </motion.button>
@@ -216,7 +220,7 @@ function LandingMenu() {
         <div className="flex flex-col gap-space-lg border-t border-border pt-space-md font-mono text-mono-code uppercase tracking-[0.12em] text-on-surface-variant lg:flex-row lg:items-center lg:justify-between">
           <span>{"{ STATUS: ALL SYSTEMS OPERATIONAL ✦ }"}</span>
           <div className="flex flex-wrap items-center gap-space-md">
-            <ThemeSelector />
+            <ThemeSelector dropdownPlacement="up" />
             <LanguageSelector alwaysVisible />
           </div>
           </div>
@@ -249,8 +253,8 @@ export function LandingShell({ accountMenu, children }: LandingShellProps) {
           <LandingIdentity />
 
           <div className="flex items-center gap-space-sm">
-            <span className="hidden items-center gap-space-sm lg:flex">
-              <ThemeSelector />
+            <ThemeSelector />
+            <span className="hidden items-center lg:flex">
               <LanguageSelector />
             </span>
             {accountMenu}

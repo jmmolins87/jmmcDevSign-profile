@@ -46,13 +46,19 @@ export async function AccountNavigation({ locale, className }: { locale: Locale;
   if (!account) {
     return (
       <Link
+        aria-label={locale === "es" ? "Acceder" : "Access"}
         className={
           className ??
-          "inline-flex min-h-10 items-center border border-border px-space-md font-headline text-label-caps uppercase tracking-[0.08em] text-on-surface-variant hover:border-accent hover:text-primary"
+          "inline-flex size-11 shrink-0 items-center justify-center border border-border font-headline text-label-caps uppercase tracking-[0.08em] text-on-surface-variant hover:border-accent hover:text-primary lg:size-auto lg:min-h-10 lg:px-space-md"
         }
         href={`/${locale}/login`}
+        title={locale === "es" ? "Acceder" : "Access"}
       >
-        [ {locale === "es" ? "Acceder" : "Access"} ]
+        <svg aria-hidden="true" className="lg:hidden" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24" width="20">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" />
+        </svg>
+        <span className="hidden lg:inline">[ {locale === "es" ? "Acceder" : "Access"} ]</span>
       </Link>
     );
   }

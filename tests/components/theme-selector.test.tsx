@@ -30,7 +30,23 @@ describe("reactive theme preference", () => {
     expect(light).toHaveAttribute("aria-pressed", "true");
     expect(document.documentElement).toHaveClass("light");
     expect(document.documentElement.dataset.themePersistence).toBe("memory");
-    expect(screen.getAllByRole("button")).toHaveLength(3);
+    expect(screen.getAllByRole("button")).toHaveLength(4);
     expect(light.querySelector("svg")).toBeInTheDocument();
+  });
+  it("opens a single-icon dropdown on mobile and applies the chosen theme", () => {
+    render(<ThemeSelector />);
+    const trigger = screen.getByRole("button", { name: /Selector de tema:/ });
+    expect(trigger).toHaveClass("size-11");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const light = screen.getByRole("menuitemradio", { name: "Usar tema claro" });
+    expect(light).toHaveClass("size-11");
+    fireEvent.click(light);
+    expect(document.documentElement).toHaveClass("light");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 });
