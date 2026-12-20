@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AnalyticsTracker } from "@/app/[locale]/_components/analytics-tracker";
 import { CookieConsent } from "@/app/[locale]/_components/cookie-consent";
 import { SiteShell } from "@/app/[locale]/_components/site-shell";
+import { AccountNavigation } from "@/app/[locale]/auth/account-navigation";
 import { AdminNavigation } from "@/app/[locale]/auth/admin-navigation";
 import { isLocale } from "@/app/lib/i18n";
 import { LocaleProvider } from "@/app/lib/locale-context";
@@ -21,12 +23,18 @@ export default async function PublicLayout({
   return (
     <LocaleProvider locale={locale}>
       <SiteShell
+        accountMenu={
+          <Suspense fallback={<span aria-hidden="true" className="inline-flex min-h-10 min-w-24 border border-border" />}>
+            <AccountNavigation locale={locale} />
+          </Suspense>
+        }
         adminLink={<Suspense fallback={null}><AdminNavigation /></Suspense>}
         mobileAdminItem={<Suspense fallback={null}><AdminNavigation mobile /></Suspense>}
       >
         {children}{modal}
       </SiteShell>
       <CookieConsent />
+      <AnalyticsTracker />
     </LocaleProvider>
   );
 }

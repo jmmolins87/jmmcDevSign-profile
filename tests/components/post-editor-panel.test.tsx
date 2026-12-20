@@ -67,7 +67,7 @@ function createOperations(posts: readonly PostDraft[] = [draft, published]) {
 function setupEditor(posts?: readonly PostDraft[], openDraft = true) {
   const setup = createOperations(posts);
   render(<PostEditorPanel initialCatalog={setup.catalog} operations={setup.operations} role="editor" />);
-  if (openDraft) fireEvent.change(screen.getByLabelText("Publicación activa"), { target: { value: draft.id } });
+  if (openDraft) fireEvent.click(screen.getByRole("button", { name: new RegExp(draft.title) }));
   return setup;
 }
 
@@ -78,18 +78,17 @@ describe("PostEditorPanel", () => {
     const { operations } = setupEditor([published, draft, scheduled], false);
 
     expect(screen.getByLabelText("Sesión activa")).toHaveTextContent("SESIÓN ACTIVA / editor");
-    const selector = screen.getByLabelText("Publicación activa");
-    expect(within(selector).getAllByRole("option")).toHaveLength(2);
-    expect(within(selector).getByRole("option", { name: /Borrador · 2026-11-14/u })).toBeVisible();
+    expect(screen.getByRole("button", { name: new RegExp(draft.title) })).toBeVisible();
+    expect(screen.getByLabelText("Publicaciones por página")).toHaveValue("6");
     expect(screen.queryByLabelText("Título editorial")).not.toBeInTheDocument();
     expect(operations.create).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("tab", { name: "Programadas" }));
-    expect(screen.getByRole("option", { name: /Una portada programada · Programado.*UTC/u })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Una portada programada · Programado/u })).toBeVisible();
     expect(screen.queryByLabelText("Título editorial")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Publicadas" }));
-    await user.selectOptions(screen.getByLabelText("Publicación activa"), published.id);
+    await user.click(screen.getByRole("button", { name: new RegExp(published.title) }));
     expect(screen.getByLabelText("Título editorial")).toHaveValue(published.title);
     expect(screen.getByLabelText("Slug público")).toHaveAttribute("readonly");
   });

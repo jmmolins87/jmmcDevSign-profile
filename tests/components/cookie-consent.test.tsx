@@ -45,6 +45,32 @@ describe("CookieConsent banner", () => {
     });
   });
 
+  it("blocks scroll with a centred modal on first visit and is closable when reopened", async () => {
+    const user = userEvent.setup();
+    render(
+      <LocaleProvider locale="es">
+        <CookieSettingsButton />
+        <CookieConsent />
+      </LocaleProvider>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(document.querySelector("[data-cookie-overlay]")).not.toBeNull();
+    expect(document.body.style.overflow).toBe("hidden");
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Rechazar todo" }));
+    expect(document.body.style.overflow).not.toBe("hidden");
+
+    await user.click(screen.getByRole("button", { name: "Configurar cookies" }));
+    const reopened = await screen.findByRole("dialog");
+    expect(reopened).not.toHaveAttribute("aria-modal");
+    expect(document.querySelector("[data-cookie-overlay]")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Cerrar sin cambiar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("configures categories (off by default) and reopens from the footer button", async () => {
     const user = userEvent.setup();
     render(

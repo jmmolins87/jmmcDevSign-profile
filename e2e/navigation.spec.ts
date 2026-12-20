@@ -23,7 +23,7 @@ for (const { locale, preference, label, theme } of [
   { locale: "es", preference: "no-preference", label: "Cargando página…", theme: "dark" },
   { locale: "en", preference: "reduce", label: "Loading page…", theme: "light" },
 ] as const) {
-  test(`shows the ${locale} page loading logo with ${preference} motion`, async ({ page }) => {
+  test(`shows the ${locale} page loading literal with ${preference} motion`, async ({ page }) => {
     const article = `/${locale}/blog/figma-design-chatgpt-lienzo-compartido`;
     const responseGate = Promise.withResolvers<void>();
     await page.addInitScript((value) => localStorage.setItem("jmmc-theme", value), theme);
@@ -36,26 +36,13 @@ for (const { locale, preference, label, theme } of [
     await page.goto(`/${locale}`);
     const link = page.locator(`#blog a[href="${article}"]`).first();
     const loading = page.getByRole("status").filter({ hasText: label });
-    const logo = loading.locator("[data-loading-logo]");
     try {
       await link.click();
       await expect(loading).toBeVisible();
       await expect(loading).toHaveCSS("border-top-width", "0px");
       await expect(loading.locator("..")).toHaveCSS("position", "fixed");
-      await expect(logo.locator("span").first()).toHaveCSS("background-image", new RegExp(`logo-on-${theme}\\.svg`));
-      const moves = await logo.evaluate((element) => {
-        const animations = element.getAnimations({ subtree: true });
-        return animations.some((animation) => {
-          const effect = animation.effect as KeyframeEffect;
-          const target = effect.target!;
-          animation.pause();
-          animation.currentTime = 0;
-          const start = getComputedStyle(target).transform;
-          animation.currentTime = 325;
-          return getComputedStyle(target).transform !== start;
-        });
-      });
-      expect(moves).toBe(preference === "no-preference");
+      await expect(loading).toHaveAttribute("data-loading-literal", "");
+      await expect(loading.locator("[data-loading-logo]")).toHaveCount(0);
     } finally {
       responseGate.resolve();
     }

@@ -8,6 +8,7 @@ import { Badge, Button, CardMeta, Drawer, InputField, Modal, Tabs } from "@/app/
 import type { UserRole } from "@/app/[locale]/auth/roles";
 import { calculatePostTelemetry, type CoverAsset, type PostDraft, type PostStatus, type PostTranslation, type PostValidationErrors } from "@/app/[locale]/blog/domain";
 import { usePostEditor, type PublicationOptions } from "@/app/[locale]/blog/editor/use-post-editor";
+import { PostCatalogCards } from "@/app/[locale]/blog/editor/post-catalog-cards";
 import { MarkdownRenderer } from "@/app/[locale]/blog/markdown/markdown-renderer";
 import type { EditorialCatalog, PostEditorOperations, PostSnapshot } from "@/app/[locale]/blog/repositories/post-repository";
 import { useLocale } from "@/app/lib/locale-context";
@@ -44,7 +45,6 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
   const [coverUpload, setCoverUpload] = useState({ pending: false, error: false, message: "" });
   const [englishTagsInput, setEnglishTagsInput] = useState<{ postId: string; parsed: string; text: string } | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
-  const postSelectorRef = useRef<HTMLSelectElement>(null);
 
   async function confirmDeletion() {
     if (deleteTarget === "cover") {
@@ -56,7 +56,6 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
     if (await editor.remove()) {
       setDeleteTarget(null);
       setIsInspectorOpen(false);
-      postSelectorRef.current?.focus();
     }
   }
 
@@ -152,30 +151,19 @@ export function PostEditorPanel({ initialCatalog, operations, role }: PostEditor
                 id,
                 label,
                 content: (
-                  <div className="grid gap-space-xs">
-                    <label className="font-mono text-mono-code uppercase text-on-surface-variant" htmlFor="editor-post">Publicación activa</label>
-                    <select
-                      className="min-h-11 w-full min-w-0 border border-border bg-surface-container px-space-md font-mono text-body-md text-on-surface focus:border-accent focus:outline-none"
-                      disabled={changingPost || posts.length === 0}
-                      id="editor-post"
-                      onChange={(event) => {
-                        editor.select(event.target.value);
-                        setClipboardStatus("");
-                        setCoverUpload({ pending: false, error: false, message: "" });
-                        requestAnimationFrame(() => postSelectorRef.current?.focus());
-                      }}
-                      ref={postSelectorRef}
-                      size={Math.min(posts.length + 1, 5)}
-                      value={posts.some(({ post }) => post.id === editor.selectedId) ? editor.selectedId ?? "" : ""}
-                    >
-                      <option value="">{posts.length ? "Selecciona una publicación" : "No hay publicaciones en este apartado"}</option>
-                      {posts.map(({ post, scheduledTitle }) => (
-                        <option key={post.id} value={post.id}>
-                          {(id === "scheduled" ? scheduledTitle ?? post.title : post.title) || "Sin título"} · {statusLabels[post.status]} · {post.scheduledAt ? `${scheduleFormatter.format(new Date(post.scheduledAt))} UTC` : post.updatedAt.slice(0, 10)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <PostCatalogCards
+                    covers={catalog.covers}
+                    disabled={changingPost}
+                    formatDate={(post) => post.scheduledAt ? `${scheduleFormatter.format(new Date(post.scheduledAt))} UTC` : post.updatedAt.slice(0, 10)}
+                    onSelect={(postId) => {
+                      editor.select(postId);
+                      setClipboardStatus("");
+                      setCoverUpload({ pending: false, error: false, message: "" });
+                    }}
+                    posts={posts}
+                    scheduledTitles={id === "scheduled"}
+                    selectedId={editor.selectedId}
+                  />
                 ),
               };
             })}

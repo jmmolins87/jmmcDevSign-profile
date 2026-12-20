@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   acceptedCategories,
   COOKIE_CONSENT_CHANGED_EVENT,
@@ -18,7 +18,7 @@ import { useLocale } from "@/app/lib/locale-context";
 const copy = {
   es: {
     title: "{ COOKIES }",
-    body: "Usamos cookies técnicas necesarias para que la web funcione. La analítica y el marketing están desactivados por defecto y solo se activarían con tu consentimiento; ahora mismo no cargamos ningún script de analítica ni de publicidad.",
+    body: "Usamos cookies técnicas necesarias para que la web funcione. La analítica propia y el marketing están desactivados por defecto y solo se activan con tu consentimiento; no cargamos scripts de publicidad ni de analítica de terceros.",
     accept: "Aceptar todo",
     reject: "Rechazar todo",
     configure: "Configurar",
@@ -26,16 +26,17 @@ const copy = {
     necessary: "Necesarias",
     necessaryBody: "Sesión, seguridad y tu elección de cookies. Siempre activas.",
     analytics: "Analítica",
-    analyticsBody: "Medición de audiencia. Sin activar actualmente.",
+    analyticsBody: "Medición propia y agregada de visitas y clics del blog, sin identificadores. Solo si la aceptas.",
     marketing: "Marketing y contenido externo",
     marketingBody: "Publicidad y vídeos de YouTube al reproducirlos. Sin publicidad activa actualmente.",
     policy: "Política de cookies",
     settings: "Configurar cookies",
     alwaysOn: "Siempre activas",
+    close: "Cerrar sin cambiar",
   },
   en: {
     title: "{ COOKIES }",
-    body: "We use technical cookies that are necessary for the site to work. Analytics and marketing are off by default and would only be enabled with your consent; we currently load no analytics or advertising scripts.",
+    body: "We use technical cookies that are necessary for the site to work. Our own analytics and marketing are off by default and only enabled with your consent; we load no advertising or third-party analytics scripts.",
     accept: "Accept all",
     reject: "Reject all",
     configure: "Configure",
@@ -43,12 +44,13 @@ const copy = {
     necessary: "Necessary",
     necessaryBody: "Session, security and your cookie choice. Always on.",
     analytics: "Analytics",
-    analyticsBody: "Audience measurement. Not currently enabled.",
+    analyticsBody: "Our own aggregated measurement of visits and blog clicks, with no identifiers. Only if you accept it.",
     marketing: "Marketing and external content",
     marketingBody: "Advertising and YouTube videos when you play them. No advertising is currently enabled.",
     policy: "Cookie policy",
     settings: "Cookie settings",
     alwaysOn: "Always on",
+    close: "Close without changing",
   },
 } as const;
 
@@ -84,6 +86,8 @@ export function CookieConsent() {
   const consent: CookieConsentValue | null | undefined =
     cookieHeader === null ? undefined : readCookieConsent(cookieHeader);
   const [configuring, setConfiguring] = useState(false);
+  const [reopened, setReopened] = useState(false);
+  const dialogRef = useRef<HTMLElement>(null);
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
 
@@ -93,6 +97,7 @@ export function CookieConsent() {
       setAnalytics(current?.categories.analytics ?? false);
       setMarketing(current?.categories.marketing ?? false);
       setConfiguring(true);
+      setReopened(true);
     };
     window.addEventListener(COOKIE_SETTINGS_EVENT, reopen);
     return () => window.removeEventListener(COOKIE_SETTINGS_EVENT, reopen);
@@ -102,18 +107,74 @@ export function CookieConsent() {
     const next = createCookieConsent(categories);
     saveCookieConsent(next);
     setConfiguring(false);
+    setReopened(false);
   }, []);
 
-  if (consent === undefined) return null;
-  if (consent !== null && !configuring) return null;
+  // First visit (no choice stored yet): blocking modal. Reopening from the
+  // footer is a normal, closable panel.
+  const blocking = consent === null && !reopened;
+  const visible = consent !== undefined && (consent === null || configuring);
 
-  return (
+  useEffect(() => {
+    if (!visible || !blocking) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.querySelector<HTMLElement>("button")?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>(
+        "button, input, a[href]",
+      )].filter((element) => !element.hasAttribute("disabled"));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [visible, blocking]);
+
+  if (!visible) return null;
+
+  const panel = (
     <section
       aria-label={t.title}
-      className="fixed inset-x-margin bottom-margin z-50 mx-auto max-w-3xl border border-accent bg-surface p-space-lg shadow-2xl sm:inset-x-margin-tablet lg:inset-x-margin-desktop"
+      aria-modal={blocking || undefined}
+      className={
+        blocking
+          ? "relative max-h-[calc(100svh-2rem)] w-full max-w-2xl overflow-y-auto border border-accent bg-surface p-space-lg shadow-2xl"
+          : "fixed inset-x-margin bottom-margin z-50 mx-auto max-w-3xl border border-accent bg-surface p-space-lg shadow-2xl sm:inset-x-margin-tablet lg:inset-x-margin-desktop"
+      }
+      data-blocking={blocking || undefined}
+      ref={dialogRef}
       role="dialog"
     >
-      <p className="font-mono text-mono-code uppercase tracking-[0.16em] text-accent">{t.title}</p>
+      <div className="flex items-start justify-between gap-space-md">
+        <p className="font-mono text-mono-code uppercase tracking-[0.16em] text-accent">{t.title}</p>
+        {!blocking ? (
+          <button
+            aria-label={t.close}
+            className="font-mono text-mono-code uppercase text-on-surface-variant hover:text-primary"
+            onClick={() => { setConfiguring(false); setReopened(false); }}
+            type="button"
+          >
+            [ × ]
+          </button>
+        ) : null}
+      </div>
       <p className="mt-space-sm text-body-sm leading-relaxed text-on-surface-variant">
         {t.body}{" "}
         <Link className="underline decoration-accent underline-offset-4 hover:text-primary" href={`/${locale}/cookies`}>
@@ -172,5 +233,15 @@ export function CookieConsent() {
         )}
       </div>
     </section>
+  );
+
+  if (!blocking) return panel;
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-margin backdrop-blur-md"
+      data-cookie-overlay=""
+    >
+      {panel}
+    </div>
   );
 }

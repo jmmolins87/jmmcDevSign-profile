@@ -70,7 +70,7 @@ function LandingIdentity() {
   );
 }
 
-function LandingMenu() {
+function LandingMenu({ accountMenu }: { accountMenu?: React.ReactNode }) {
   const locale = useLocale();
   const t = usePublicCopy();
   const pathname = usePathname();
@@ -218,14 +218,7 @@ function LandingMenu() {
           <div className="flex flex-wrap items-center gap-space-md">
             <ThemeSelector />
             <LanguageSelector alwaysVisible />
-            <MotionLink
-              className="text-primary transition-colors hover:text-accent"
-              href={localePath("/es/login", locale)}
-              onClick={closeMenu}
-              whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {t("[ Acceder ]")}</MotionLink>
+            {accountMenu}
           </div>
           </div>
           </motion.div>
@@ -235,20 +228,12 @@ function LandingMenu() {
   );
 }
 
-function LandingAvatar() {
-  return (
-    <span aria-hidden="true" className="flex size-8 items-center justify-center border border-border bg-primary font-mono text-[0.65rem] font-bold text-primary-foreground">
-      JM
-    </span>
-  );
-}
-
 type LandingShellProps = Readonly<{
+  accountMenu?: React.ReactNode;
   children: React.ReactNode;
 }>;
 
-export function LandingShell({ children }: LandingShellProps) {
-  const locale = useLocale();
+export function LandingShell({ accountMenu, children }: LandingShellProps) {
   const t = usePublicCopy();
   return (
     <div className="min-h-[100svh] overflow-x-clip bg-background text-foreground [--landing-header-height:5rem]">
@@ -267,18 +252,13 @@ export function LandingShell({ children }: LandingShellProps) {
           <div className="hidden items-center gap-space-sm lg:flex">
             <ThemeSelector />
             <LanguageSelector />
-            <Link
-              className="inline-flex min-h-10 items-center border border-border px-space-md font-headline text-label-caps uppercase tracking-[0.08em] text-on-surface-variant transition-colors hover:bg-surface-high hover:text-primary active:scale-[0.98]"
-              href={localePath("/es/login", locale)}
-            >
-              {t("[ Acceder ]")}</Link>
-            <LandingMenu />
-            <LandingAvatar />
+            {accountMenu}
+            <LandingMenu accountMenu={accountMenu} />
           </div>
 
           <div className="flex items-center gap-space-sm lg:hidden">
-            <Link className="inline-flex min-h-10 items-center whitespace-nowrap border border-border px-space-sm font-headline text-xs uppercase text-primary" href={localePath("/es/login", locale)}>[ {locale === "es" ? "Acceder" : "Access"} ]</Link>
-            <LandingMenu />
+            {accountMenu}
+            <LandingMenu accountMenu={accountMenu} />
           </div>
         </div>
       </header>
