@@ -1,13 +1,12 @@
 import { useId, type ReactNode } from "react";
 
-export function LoadingState({ label = "Cargando datos", variant = "inline" }: { label?: string; variant?: "inline" | "page" }) {
-  const page = variant === "page";
-
+export function LoadingState({ label = "Cargando datos" }: { label?: string; variant?: "inline" | "page" }) {
   return (
     <div
       aria-label={label}
-      className={`flex items-center justify-center ${page ? "min-h-[40svh] flex-col" : "py-space-lg"}`}
+      className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-background/90 px-margin backdrop-blur-sm"
       data-brand-loader=""
+      data-loader-overlay=""
       role="status"
     >
       <span aria-hidden="true" className="animate-pulse font-mono text-headline-md tracking-[0.08em] text-accent">
