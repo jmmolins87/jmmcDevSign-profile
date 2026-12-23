@@ -69,7 +69,7 @@ describe("landing interactions", () => {
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("TRANSMITIDO CON ÉXITO"));
     expect(sendMail).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "mailpit" }),
-      expect.objectContaining({ recipient: "hola@jmmcdevsign.es", replyTo: "equipo@jmmc.dev", text: expect.stringContaining("Arquitectura clara") }),
+      expect.objectContaining({ recipient: "hola@jmmcdevsign.com", replyTo: "equipo@jmmc.dev", text: expect.stringContaining("Arquitectura clara") }),
       expect.stringMatching(/^portfolio-contact\/[a-f0-9]{64}$/),
     );
   });
