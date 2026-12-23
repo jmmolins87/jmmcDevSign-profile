@@ -20,7 +20,7 @@ test.describe("landing editorial", () => {
       await expect(page.locator(`#${sectionId}`)).toBeVisible();
     }
 
-    await expect(page.locator('a[href="mailto:hola@jmmcdevsign.es"]').first()).toBeVisible();
+    await expect(page.locator('a[href="mailto:hola@jmmcdevsign.com"]').first()).toBeVisible();
 
     const statusCenter = await page.getByText("{ STATUS: ALL SYSTEMS OPERATIONAL ✦ }", { exact: true }).evaluate((element) => {
       const bounds = element.getBoundingClientRect();

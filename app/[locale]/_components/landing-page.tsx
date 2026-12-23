@@ -51,8 +51,8 @@ const landingSections = {
   presentacion: {
     id: "presentacion",
     index: "01",
-    eyebrow: "Dossier / manifiesto",
-    title: "Presentación",
+    eyebrow: "Dossier / perfil profesional",
+    title: "Sobre mí",
   },
   demos: {
     id: "demos",
@@ -103,37 +103,37 @@ const timeline: readonly TrajectoryEntry[] = [
     period: "08/2018 — 11/2019",
     role: "Angular Developer",
     company: "Everis (NTT Data)",
-    detail: "Desarrollo front-end y diseño de la plataforma web de Orange con Angular e Ionic. Desarrollo backend con Node.js.",
+    detail: "Desarrollo y evolución de la plataforma web de Orange con Angular e Ionic, componentes reutilizables y servicios backend con Node.js en un entorno de alta exigencia de producto.",
   },
   {
     period: "11/2019 — 04/2020",
     role: "Frontend Developer | UI Designer",
     company: "Nateevo",
-    detail: "Desarrollo web con JavaScript, jQuery y Pug. Implementación de diseños responsive con alta fidelidad. Control de versiones con Git.",
+    detail: "Implementación responsive de alta fidelidad a partir de diseños UX/UI con JavaScript, jQuery y Pug, cuidando consistencia visual, accesibilidad y entrega con Git.",
   },
   {
     period: "06/2020 — 06/2021",
     role: "Angular Developer",
     company: "Dimática Software",
-    detail: "Desarrollo y mantenimiento de aplicaciones web con Angular, Material UI y Tailwind CSS. Control de versiones con Git.",
+    detail: "Desarrollo y mantenimiento de aplicaciones empresariales con Angular, Material UI y Tailwind CSS, priorizando componentes reutilizables, mantenibilidad y calidad de código.",
   },
   {
     period: "06/2021 — 05/2023",
     role: "Angular Developer",
     company: "ViewNext",
-    detail: "Desarrollo front-end y diseño de la plataforma web del Banco Santander con Angular 14+ y TypeScript. CI/CD con GitHub. Desarrollo backend con Node.js.",
+    detail: "Desarrollo de la banca online del Banco Santander con Angular 14+ y TypeScript: interfaces seguras y escalables, integración con servicios Node.js y entrega continua con GitHub.",
   },
   {
     period: "05/2023 — ACTUALIDAD",
     role: "Senior Angular Developer",
     company: "Accenture",
-    detail: "Desarrollo de la aplicación web del Banco Santander con Angular 14+, TypeScript, Material UI y Tailwind CSS. Creación de componentes web reutilizables con Storybook. CI/CD con Jenkins.",
+    detail: "Desarrollo senior en la banca online del Banco Santander con Angular 14+, TypeScript, Material UI y Tailwind CSS. Creación y mantenimiento de componentes reutilizables documentados en Storybook, con CI/CD en Jenkins.",
   },
   {
     period: "11/2025 — ACTUALIDAD",
     role: "Senior Frontend Developer",
     company: "Custos Mobile",
-    detail: "Desarrollo de pasarelas de pago, dashboards de gestión remota de terminales y TPV. Gestión del equipo front, revisión de PR y diseño técnico de productos. Integración de IA, MCP, Skills y Agents. Storybook, Material UI, CI/CD con GitLab y GitHub.",
+    detail: "Liderazgo técnico frontend en pasarelas de pago, dashboards de gestión remota y TPV: diseño técnico de producto, revisión de PR, design system en Storybook e integración práctica de IA con MCP, Skills y Agents. CI/CD con GitLab y GitHub.",
   },
 ];
 
@@ -229,7 +229,7 @@ const projects: readonly LandingProject[] = [
 
 const services: readonly LandingService[] = [
   {
-    description: "Especialista en Angular y Storybook, creando librerías de componentes reutilizables con un enfoque pixel-perfect. Desarrollo interfaces modernas y accesibles, respaldado por un sólido backend con Spring Boot y Java.",
+    description: "Desarrollo frontend senior con Angular, React y Next.js, design systems en Storybook e interfaces accesibles y de alto rendimiento, con capacidad fullstack para llevar el producto a producción.",
     index: "01",
     title: "Desarrollo Web Fullstack",
   },
@@ -244,7 +244,7 @@ const services: readonly LandingService[] = [
     title: "Infraestructura DevOps",
   },
   {
-    description: "Ayudo a empresas a destacar en el mundo digital. Desde definir la estrategia técnica hasta ejecutar productos que marquen la diferencia. Arquitectura, code review y visión de producto para equipos que quieren crecer.",
+    description: "Acompaño a equipos de producto desde la estrategia técnica hasta la entrega: arquitectura frontend, code review, design systems y decisiones UX orientadas a impacto de negocio.",
     index: "04",
     title: "Consultoría Técnica",
   },
@@ -375,19 +375,19 @@ function HeroSection() {
         </div>
 
         <div className="relative z-10 grid gap-space-md py-space-md text-center max-lg:[@media(max-height:38rem)]:gap-space-sm max-lg:[@media(max-height:38rem)]:py-space-sm lg:gap-space-lg lg:py-space-xl" data-hero-element="stage">
-          <p className="font-mono text-mono-code uppercase tracking-[0.18em] text-accent-text" data-hero-element="eyebrow">JMMC // FULLSTACK DEVELOPER &amp; DESIGNER</p>
-          <h1 className="sr-only" id="hero-title">{t("JMMC — arquitectura fullstack y dirección de diseño")}</h1>
+          <p className="font-mono text-mono-code uppercase tracking-[0.18em] text-accent-text" data-hero-element="eyebrow">JMMC // SENIOR FRONTEND DEVELOPER &amp; UX ENGINEER</p>
+          <h1 className="sr-only" id="hero-title">{t("Juanma Molins — Senior Frontend Developer, design systems y experiencia de usuario")}</h1>
           <HeroMonogram />
           <p className="mx-auto max-w-2xl text-body-md text-on-surface-variant sm:text-body-lg" data-hero-element="description">
-            {t("Arquitectura fullstack y dirección de diseño para productos digitales que necesitan claridad, velocidad y criterio.")}</p>
+            {t("Ayudo a equipos de producto a lanzar interfaces rápidas, accesibles y escalables con Angular, React y Next.js, design systems en Storybook y criterio UX de principio a fin.")}</p>
           <div className="flex flex-wrap items-center justify-center gap-space-sm" data-hero-element="cta">
-            <LandingMotionLink className="inline-flex min-h-12 items-center justify-center border border-primary bg-primary px-space-lg font-headline text-label-caps uppercase tracking-[0.08em] text-primary-foreground" href="#presentacion">{t("Entrar en el sistema")}</LandingMotionLink>
-            <LandingMotionLink className="inline-flex min-h-12 items-center justify-center border border-border-strong px-space-lg font-headline text-label-caps uppercase tracking-[0.08em] text-primary" href={localePath("/es/demos", locale)} variant="outline">{t("Abrir registro de demos")}</LandingMotionLink>
+            <LandingMotionLink className="inline-flex min-h-12 items-center justify-center border border-primary bg-primary px-space-lg font-headline text-label-caps uppercase tracking-[0.08em] text-primary-foreground" href="#presentacion">{t("Ver casos y proyectos")}</LandingMotionLink>
+            <LandingMotionLink className="inline-flex min-h-12 items-center justify-center border border-border-strong px-space-lg font-headline text-label-caps uppercase tracking-[0.08em] text-primary" href={localePath("/es/demos", locale)} variant="outline">{t("Abrir demos interactivas")}</LandingMotionLink>
           </div>
         </div>
 
         <div className="relative z-10 border-t border-border pt-space-md text-end font-mono text-mono-code uppercase tracking-[0.12em] text-on-surface-variant max-lg:order-last max-lg:mt-space-sm" data-hero-element="rail">
-          <span>{"{ FULLSTACK ARCHITECTURE / DESIGN SYSTEMS / MADRID }"}</span>
+          <span>{"{ ANGULAR / REACT / DESIGN SYSTEMS / UX / MADRID }"}</span>
         </div>
       </LandingHeroMotion>
     </section>
@@ -405,21 +405,21 @@ function PresentationSection() {
         <div className="grid gap-space-lg lg:grid-cols-12">
           <Card className="lg:col-span-7">
             <CardHeader>
-              <div><CardMeta>{t("JMMC / manifiesto de operación")}</CardMeta><CardTitle className="mt-space-sm text-headline-lg">{t("Desarrollo fullstack con base en diseño")}</CardTitle></div>
-              <Badge variant="active">{t("Operativo")}</Badge>
+              <div><CardMeta>{t("Juanma Molins / perfil profesional")}</CardMeta><CardTitle className="mt-space-sm text-headline-lg">{t("Senior Frontend Developer especializado en Angular, React y design systems")}</CardTitle></div>
+              <Badge variant="active">{t("Disponible")}</Badge>
             </CardHeader>
             <CardContent className="grid gap-space-lg">
               <div className="grid gap-space-md text-body-lg text-on-surface-variant">
-                <p className="font-headline text-headline-md uppercase leading-tight text-primary">{t("Desarrollo fullstack con base en diseño, visión de producto, IA aplicada y automatizaciones útiles.")}</p>
-                <p>{t("Soy un desarrollador fullstack con más de 13 años de experiencia creando productos digitales de principio a fin. Empecé en el mundo del diseño gráfico en la imprenta de mi padre, y esa base visual evolucionó hacia un perfil más completo donde conecto visión de producto, desarrollo y ejecución. Con los años he trabajado en todo el stack, participando en interfaces, lógica de negocio, integraciones y experiencias de producto escalables. Hoy también aporto un muy buen manejo aplicado de la IA, diseñando automatizaciones y flujos inteligentes para hacer los productos más útiles, eficientes y competitivos.")}</p>
-                <p>{t("Me gusta transformar necesidades complejas en soluciones digitales claras, con un enfoque práctico que equilibra calidad técnica, usabilidad e impacto de negocio. Me gusta trabajar en el punto donde se cruzan diseño, ingeniería e innovación práctica. Me motivan especialmente los proyectos que exigen estructura, iniciativa y capacidad para conectar ideas con ejecución real.")}</p>
-                <p>{t("Fuera del trabajo valoro viajar, hacer deporte, estar con mi familia y mantener conversaciones que me ayuden a seguir creciendo.")}</p>
+                <p className="font-headline text-headline-md uppercase leading-tight text-primary">{t("Convierto requisitos complejos en productos digitales claros, accesibles y listos para producción.")}</p>
+                <p>{t("Soy Juanma Molins, desarrollador frontend senior con más de 13 años de experiencia creando productos digitales en banca, telecomunicaciones, salud, deporte y educación. He trabajado en plataformas de gran escala como la banca online del Banco Santander y la web de Orange, especializándome en Angular y TypeScript, React y Next.js, design systems con Storybook, accesibilidad y rendimiento web.")}</p>
+                <p>{t("Mi valor diferencial es unir diseño e ingeniería en un mismo perfil: research y UX, prototipado en Figma y Adobe, componentes reutilizables documentados y código mantenible revisado en equipo. Lidero técnicamente el frontend en Custos Mobile y aplico IA con MCP, Skills y Agents solo donde aporta valor medible al producto y al proceso de desarrollo.")}</p>
+                <p>{t("Colaboro con equipos que necesitan elevar la calidad de su interfaz y su sistema de diseño sin perder velocidad de entrega, desde Madrid y en remoto. Fuera del trabajo valoro viajar, hacer deporte y estar con mi familia.")}</p>
               </div>
-              <div className="grid gap-space-sm border-t border-border pt-space-lg font-mono text-mono-code uppercase tracking-[0.1em] text-on-surface-variant sm:grid-cols-3"><span>{t("Madrid / remoto")}</span><span>Frontend + backend</span><span>{t("Diseño + código")}</span></div>
+              <div className="grid gap-space-sm border-t border-border pt-space-lg font-mono text-mono-code uppercase tracking-[0.1em] text-on-surface-variant sm:grid-cols-3"><span>{t("Madrid / remoto")}</span><span>Angular · React · Next.js</span><span>{t("UX + design systems")}</span></div>
               <div className="grid grid-cols-3 gap-space-md border-t border-border pt-space-lg">
-                <div className="min-w-0"><p className="font-headline text-headline-md text-primary sm:text-headline-xl">+13</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Años de práctica")}</p></div>
-                <div className="min-w-0"><p className="font-headline text-headline-md text-primary sm:text-headline-xl">100%</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Sistemas auditables")}</p></div>
-                <div className="min-w-0"><p className="font-headline text-headline-md text-primary sm:text-headline-xl">{t("IA +")}</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Automatización útil")}</p></div>
+                <div className="min-w-0"><p className="font-headline text-headline-md text-primary sm:text-headline-xl">+13</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Años de experiencia")}</p></div>
+                <div className="min-w-0"><p className="font-headline text-headline-md text-primary sm:text-headline-xl">40</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Stories en Storybook")}</p></div>
+                <div className="min-w-0"><p className="font-headline text-headline-md text-primary sm:text-headline-xl">{t("IA +")}</p><p className="break-words font-mono text-mono-code uppercase text-on-surface-variant">{t("Automatización aplicada")}</p></div>
               </div>
             </CardContent>
           </Card>
@@ -558,7 +558,7 @@ function ContactSection() {
               <div className="grid gap-space-lg font-mono text-mono-code">
                 <div>
                   <p className="text-[0.6875rem] uppercase text-on-surface-variant">Direct dispatch:</p>
-                  <a className="break-all font-headline text-headline-md text-primary transition-colors hover:text-accent" href="mailto:hola@jmmcdevsign.es">hola@jmmcdevsign.es</a>
+                  <a className="break-all font-headline text-headline-md text-primary transition-colors hover:text-accent" href="mailto:hola@jmmcdevsign.com">hola@jmmcdevsign.com</a>
                 </div>
                 <div>
                   <p className="text-[0.6875rem] uppercase text-on-surface-variant">{t("Localización / horario:")}</p>
@@ -595,7 +595,7 @@ function LandingFooter() {
       <div className="mx-auto grid w-full max-w-[var(--layout-content-max)] items-center gap-space-md text-center font-mono text-mono-code uppercase tracking-[0.12em] text-on-surface-variant sm:grid-cols-[1fr_auto_1fr] sm:text-start">
         <span>{t("JMMC / entorno editorial brutalista")}</span>
         <span className="sm:justify-self-center">{"{ STATUS: ALL SYSTEMS OPERATIONAL ✦ }"}</span>
-        <a className="transition-colors hover:text-primary sm:justify-self-end" href="mailto:hola@jmmcdevsign.es">hola@jmmcdevsign.es</a>
+        <a className="transition-colors hover:text-primary sm:justify-self-end" href="mailto:hola@jmmcdevsign.com">hola@jmmcdevsign.com</a>
       </div>
       <LegalLinks className="mt-space-md justify-center sm:justify-start" />
     </footer>

@@ -101,7 +101,7 @@ export function ContactForm() {
       <div className="flex flex-col items-start justify-between gap-space-md pt-space-xs sm:flex-row sm:items-center">
         <motion.button
           animate={{ opacity: isSubmitting ? 0.72 : 1 }}
-          className="inline-flex min-h-12 items-center gap-space-sm bg-primary px-space-xl font-headline text-label-caps uppercase text-primary-foreground transition-colors hover:bg-surface-container-highest hover:text-primary"
+          className="inline-flex min-h-12 items-center gap-space-sm bg-primary px-space-xl font-headline text-label-caps uppercase text-primary-foreground transition-colors hover:bg-accent hover:text-primary-foreground"
           disabled={isSubmitting}
           type="submit"
         >

@@ -98,8 +98,8 @@ function StandardSiteShell({ accountMenu, adminLink, mobileAdminItem, children }
               {t("Interfaces operativas, datos mock y sistemas preparados para crecer.")}</p>
           </div>
           <nav aria-label={t("Enlaces de contacto")} className="flex flex-wrap gap-space-md font-mono text-mono-code uppercase tracking-[0.12em]">{/* taste-skill-ignore: technical metadata token from DESIGN.md */}
-            <a className="text-on-surface-variant hover:text-primary" href="mailto:hola@jmmcdevsign.es">
-              hola@jmmcdevsign.es
+            <a className="text-on-surface-variant hover:text-primary" href="mailto:hola@jmmcdevsign.com">
+              hola@jmmcdevsign.com
             </a>
             <a
               className="text-on-surface-variant hover:text-primary"
