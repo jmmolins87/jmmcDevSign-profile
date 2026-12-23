@@ -558,7 +558,7 @@ function ContactSection() {
               <div className="grid gap-space-lg font-mono text-mono-code">
                 <div>
                   <p className="text-[0.6875rem] uppercase text-on-surface-variant">Direct dispatch:</p>
-                  <a className="break-all font-headline text-headline-md text-primary transition-colors hover:text-accent" href="mailto:hola@jmmcdevsign.es">hola@jmmcdevsign.es</a>
+                  <a className="break-all font-headline text-headline-md text-primary transition-colors hover:text-accent" href="mailto:hola@jmmcdevsign.com">hola@jmmcdevsign.com</a>
                 </div>
                 <div>
                   <p className="text-[0.6875rem] uppercase text-on-surface-variant">{t("Localización / horario:")}</p>
@@ -595,7 +595,7 @@ function LandingFooter() {
       <div className="mx-auto grid w-full max-w-[var(--layout-content-max)] items-center gap-space-md text-center font-mono text-mono-code uppercase tracking-[0.12em] text-on-surface-variant sm:grid-cols-[1fr_auto_1fr] sm:text-start">
         <span>{t("JMMC / entorno editorial brutalista")}</span>
         <span className="sm:justify-self-center">{"{ STATUS: ALL SYSTEMS OPERATIONAL ✦ }"}</span>
-        <a className="transition-colors hover:text-primary sm:justify-self-end" href="mailto:hola@jmmcdevsign.es">hola@jmmcdevsign.es</a>
+        <a className="transition-colors hover:text-primary sm:justify-self-end" href="mailto:hola@jmmcdevsign.com">hola@jmmcdevsign.com</a>
       </div>
       <LegalLinks className="mt-space-md justify-center sm:justify-start" />
     </footer>
