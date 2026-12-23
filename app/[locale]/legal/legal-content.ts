@@ -8,14 +8,14 @@ const ownerEs = [
   "Titular: Juan María Molins Cortés.",
   "NIF: 47693391Q.",
   "Domicilio: Calle Daoiz y Velarde 1, 28807 Alcalá de Henares (Madrid), España.",
-  "Correo de contacto: hola@jmmcdevsign.es.",
+  "Correo de contacto: hola@jmmcdevsign.com.",
   "Sitio web: https://www.jmmcdevsign.es",
 ];
 const ownerEn = [
   "Owner: Juan María Molins Cortés.",
   "Spanish tax ID (NIF): 47693391Q.",
   "Address: Calle Daoiz y Velarde 1, 28807 Alcalá de Henares (Madrid), Spain.",
-  "Contact email: hola@jmmcdevsign.es.",
+  "Contact email: hola@jmmcdevsign.com.",
   "Website: https://www.jmmcdevsign.es",
 ];
 
@@ -105,7 +105,7 @@ export const legalDocuments: Record<Locale, Record<LegalPageKey, LegalDocument>>
         {
           heading: "Tus derechos",
           paragraphs: [
-            "Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad, y retirar tu consentimiento cuando el tratamiento se base en él, escribiendo a hola@jmmcdevsign.es. Es posible que se te pida acreditar tu identidad. Si consideras que el tratamiento no se ajusta a la normativa, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).",
+            "Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad, y retirar tu consentimiento cuando el tratamiento se base en él, escribiendo a hola@jmmcdevsign.com. Es posible que se te pida acreditar tu identidad. Si consideras que el tratamiento no se ajusta a la normativa, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).",
           ],
         },
         {
@@ -246,7 +246,7 @@ export const legalDocuments: Record<Locale, Record<LegalPageKey, LegalDocument>>
         {
           heading: "Your rights",
           paragraphs: [
-            "You may exercise your rights of access, rectification, erasure, objection, restriction of processing and portability, and withdraw consent where processing is based on it, by writing to hola@jmmcdevsign.es. You may be asked to verify your identity. If you believe processing does not comply with the law, you may complain to the Spanish Data Protection Agency (www.aepd.es).",
+            "You may exercise your rights of access, rectification, erasure, objection, restriction of processing and portability, and withdraw consent where processing is based on it, by writing to hola@jmmcdevsign.com. You may be asked to verify your identity. If you believe processing does not comply with the law, you may complain to the Spanish Data Protection Agency (www.aepd.es).",
           ],
         },
         {

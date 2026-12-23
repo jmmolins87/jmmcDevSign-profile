@@ -8,7 +8,7 @@ import { requireMailTransport } from "@/app/lib/supabase/service-env";
 
 type ContactResult = "idle" | "invalid" | "unavailable" | "sent";
 
-const contactRecipient = "hola@jmmcdevsign.es";
+const contactRecipient = "hola@jmmcdevsign.com";
 
 export async function submitContact(_previous: ContactResult, form: FormData): Promise<ContactResult> {
   const name = form.get("name");
