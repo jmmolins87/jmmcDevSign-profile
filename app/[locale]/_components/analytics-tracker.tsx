@@ -3,12 +3,14 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-import { isExcludedPath, postSlugFromPath } from "@/app/lib/analytics";
+import { isExcludedPath } from "@/app/lib/analytics";
 import { COOKIE_CONSENT_CHANGED_EVENT, readCookieConsent } from "@/app/lib/cookie-consent";
 
 const VISIT_KEY = "jmmc-analytics-visit";
 
 function analyticsAccepted(): boolean {
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+  if (nav.doNotTrack === "1" || nav.globalPrivacyControl) return false;
   return readCookieConsent(document.cookie)?.categories.analytics === true;
 }
 
@@ -27,9 +29,10 @@ function send(payload: Record<string, unknown>) {
 }
 
 /**
- * Own, consent-gated analytics: sends only the path (and, for blog posts, the
- * clicked link target). No identifiers are created; the visit flag lives in
- * sessionStorage and is only set after analytics consent.
+ * Own, consent-gated analytics: sends only the path and the clicked link
+ * target, on every public page. No identifiers are created; the visit flag
+ * lives in sessionStorage and is only set after analytics consent. Do Not
+ * Track and Global Privacy Control always win over consent.
  */
 export function AnalyticsTracker() {
   const pathname = usePathname();
@@ -60,13 +63,13 @@ export function AnalyticsTracker() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!pathname || !postSlugFromPath(pathname)) return;
+    if (!pathname || isExcludedPath(pathname)) return;
     const onClick = (event: MouseEvent) => {
       if (!analyticsAccepted()) return;
       const anchor = (event.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!anchor) return;
       const href = anchor.href;
-      if (!href.startsWith("http")) return;
+      if (!href.startsWith("http") && !href.startsWith("mailto:") && !href.startsWith("tel:")) return;
       send({ type: "click", path: pathname, target: href });
     };
     document.addEventListener("click", onClick, { capture: true });

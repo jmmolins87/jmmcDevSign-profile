@@ -65,6 +65,34 @@ export function postSlugFromPath(path: string): string | null {
   return match ? match[1] : null;
 }
 
+/**
+ * Source key stored in the clicks table's post_slug column: the article slug
+ * inside the blog, or the page key elsewhere (inicio, proyectos, contacto…),
+ * so clicks are counted across the whole site, not only in articles.
+ */
+export function clickSourceFromPath(path: string): string | null {
+  const slug = postSlugFromPath(path);
+  if (slug) return slug;
+  const match = path.match(/^\/(?:es|en)(?:\/(.*))?$/);
+  if (!match) return null;
+  const rest = (match[1] ?? "").replace(/\/$/, "");
+  if (!rest) return "inicio";
+  return rest.slice(0, 200);
+}
+
+const BOT_PATTERN =
+  /bot|crawler|spider|slurp|headless|lighthouse|pagespeed|pingdom|uptime|monitor|curl|wget|python-requests|axios|node-fetch/i;
+
+export function isBotUserAgent(userAgent: string | null | undefined): boolean {
+  return BOT_PATTERN.test(userAgent ?? "");
+}
+
+/** Clicks per 100 pageviews, one decimal; 0 when there are no pageviews. */
+export function clicksPer100Views(clicks: number, views: number): number {
+  if (views <= 0) return 0;
+  return Math.round((clicks / views) * 1000) / 10;
+}
+
 export function classifyLinkKind(targetUrl: string, siteHost: string): "internal" | "youtube" | "external" {
   try {
     const url = new URL(targetUrl);
@@ -103,6 +131,7 @@ export type TrafficSummary = {
   previousViews: number;
   previousVisits: number;
   topPages: { name: string; total: number }[];
+  topPosts: { name: string; total: number }[];
   referrers: { name: string; total: number }[];
   devices: { name: string; total: number }[];
   countries: { name: string; total: number }[];
@@ -127,6 +156,11 @@ export function summarizeTraffic(rows: readonly PageviewRow[], rangeDays: number
     previousViews: previous.reduce((sum, row) => sum + row.views, 0),
     previousVisits: previous.reduce((sum, row) => sum + row.visits, 0),
     topPages: sumBy(inRange, (row) => row.path, (row) => row.views).slice(0, 15),
+    topPosts: sumBy(
+      inRange.filter((row) => postSlugFromPath(row.path)),
+      (row) => postSlugFromPath(row.path) as string,
+      (row) => row.views,
+    ).slice(0, 15),
     referrers: sumBy(inRange, (row) => row.referrer_group, (row) => row.views),
     devices: sumBy(inRange, (row) => row.device, (row) => row.views),
     countries: sumBy(inRange.filter((row) => row.country && row.country !== "unknown"), (row) => row.country, (row) => row.views).slice(0, 10),
@@ -138,7 +172,7 @@ export type ClickSummary = {
   series: { day: string; clicks: number }[];
   totalClicks: number;
   previousClicks: number;
-  byPost: { name: string; total: number }[];
+  bySource: { name: string; total: number }[];
   byTarget: { name: string; total: number }[];
   byKind: { name: string; total: number }[];
 };
@@ -151,7 +185,7 @@ export function summarizeClicks(rows: readonly ClickRow[], rangeDays: number, to
     series: days.map((day) => ({ day, clicks: inRange.filter((row) => row.day === day).reduce((sum, row) => sum + row.clicks, 0) })),
     totalClicks: inRange.reduce((sum, row) => sum + row.clicks, 0),
     previousClicks: rows.filter((row) => previousDays.includes(row.day)).reduce((sum, row) => sum + row.clicks, 0),
-    byPost: sumBy(inRange, (row) => row.post_slug, (row) => row.clicks).slice(0, 15),
+    bySource: sumBy(inRange, (row) => row.post_slug, (row) => row.clicks).slice(0, 15),
     byTarget: sumBy(inRange, (row) => row.target_url, (row) => row.clicks).slice(0, 20),
     byKind: sumBy(inRange, (row) => row.link_kind, (row) => row.clicks),
   };
@@ -183,6 +217,6 @@ export function clicksCsv(rows: readonly ClickRow[]): string {
   return `${lines.join("\n")}\n`;
 }
 
-export function parseRangeDays(value: string | string[] | undefined): 1 | 7 | 30 {
-  return value === "1" ? 1 : value === "7" ? 7 : 30;
+export function parseRangeDays(value: string | string[] | undefined): 1 | 7 | 30 | 90 {
+  return value === "1" ? 1 : value === "7" ? 7 : value === "90" ? 90 : 30;
 }

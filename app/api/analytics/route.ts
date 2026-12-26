@@ -3,9 +3,10 @@ import { createHash } from "node:crypto";
 import {
   classifyLinkKind,
   classifyReferrer,
+  clickSourceFromPath,
   deviceFromUserAgent,
+  isBotUserAgent,
   normalizeTrackedPath,
-  postSlugFromPath,
 } from "@/app/lib/analytics";
 import { recordClick, recordPageview } from "@/app/lib/analytics-server";
 import { readCookieConsent } from "@/app/lib/cookie-consent";
@@ -47,7 +48,10 @@ export async function POST(request: Request) {
   }
   if (rateLimited(request)) return noContent(429);
 
-  // Only visitors who accepted the analytics category are counted.
+  // Only visitors who accepted the analytics category are counted. Bots and
+  // Do Not Track / Global Privacy Control signals are never counted.
+  if (isBotUserAgent(request.headers.get("user-agent"))) return noContent();
+  if (request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1") return noContent();
   const consent = readCookieConsent(request.headers.get("cookie") ?? "");
   if (!consent?.categories.analytics) return noContent();
 
@@ -90,21 +94,22 @@ export async function POST(request: Request) {
   }
 
   if (payload.type === "click") {
-    const postSlug = postSlugFromPath(path);
+    const source = clickSourceFromPath(path);
     const target = typeof payload.target === "string" ? payload.target.slice(0, 500) : "";
-    if (!postSlug || !target) return noContent();
+    if (!source || !target) return noContent();
     let targetUrl: URL;
     try {
       targetUrl = new URL(target);
     } catch {
       return noContent();
     }
-    if (targetUrl.protocol !== "https:" && targetUrl.protocol !== "http:") return noContent();
+    if (!["https:", "http:", "mailto:", "tel:"].includes(targetUrl.protocol)) return noContent();
     targetUrl.hash = "";
+    targetUrl.search = "";
     await recordClick({
-      postSlug,
+      postSlug: source,
       targetUrl: targetUrl.toString().slice(0, 500),
-      targetHost: targetUrl.hostname.slice(0, 200),
+      targetHost: (targetUrl.hostname || targetUrl.protocol.replace(":", "")).slice(0, 200),
       linkKind: classifyLinkKind(targetUrl.toString(), url.hostname),
     }).catch(() => false);
     return noContent();

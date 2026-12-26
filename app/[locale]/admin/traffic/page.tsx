@@ -47,6 +47,7 @@ async function Traffic({ locale, searchParams }: { locale: Locale; searchParams:
       {traffic.totalViews === 0 ? <p className="text-body-sm text-on-surface-variant">{t.noData}</p> : null}
       <div className="grid gap-space-md lg:grid-cols-2">
         <Ranking emptyLabel={t.noData} rows={traffic.topPages} title={t.topPages} />
+        <Ranking emptyLabel={t.noData} rows={traffic.topPosts} title={t.topPosts} />
         <Ranking emptyLabel={t.noData} rows={rename(traffic.referrers)} title={t.referrers} />
         <Ranking emptyLabel={t.noData} rows={rename(traffic.devices)} title={t.devices} />
         <Ranking emptyLabel={t.noData} rows={traffic.locales} title={t.languages} />

@@ -80,6 +80,7 @@ export function RangeTabs({ locale, base, days }: { locale: Locale; base: string
     { days: 1, label: t.today },
     { days: 7, label: t.days7 },
     { days: 30, label: t.days30 },
+    { days: 90, label: t.days90 },
   ];
   return (
     <nav aria-label={t.traffic} className="flex flex-wrap gap-space-xs">
