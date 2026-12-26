@@ -1,6 +1,5 @@
 export const socialProviders = {
   github: "GitHub",
-  apple: "Apple",
   google: "Google",
 } as const;
 

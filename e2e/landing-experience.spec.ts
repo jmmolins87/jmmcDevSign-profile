@@ -17,11 +17,11 @@ for (const locale of ["es", "en"] as const) {
     await trigger.click();
     await expect(page).toHaveURL(new RegExp(`/${locale}/login$`));
     await expect(page.getByRole("dialog", { name: locale === "es" ? "Acceso al sistema" : "System access" })).toBeVisible();
-    for (const provider of ["GitHub", "Apple", "Google"]) {
+    for (const provider of ["GitHub", "Google"]) {
       await expect(page.getByRole("button", { name: new RegExp(provider) })).toBeVisible();
     }
     await page.getByRole("tab", { name: locale === "es" ? /crear cuenta/i : /create account/i }).click();
-    for (const provider of ["GitHub", "Apple", "Google"]) {
+    for (const provider of ["GitHub", "Google"]) {
       await expect(page.getByRole("button", { name: new RegExp(provider) })).toBeVisible();
     }
     // The intercepted route keeps the original page mounted beneath the overlay.
