@@ -77,15 +77,18 @@ function renderInline(value: string): ReactNode[] {
 }
 
 const YOUTUBE_EMBED_PATTERN =
-  /^\s*::youtube\[([A-Za-z0-9_-]{6,20})\]\s*$|^\s*https?:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/(?:shorts\/|watch\?v=|embed\/)([A-Za-z0-9_-]{6,20})(?:[?&][^\s]*)?\s*$/iu;
+  /^\s*::youtube\[([A-Za-z0-9_-]{6,20})\]\s*$|^\s*https?:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/(shorts\/|watch\?v=|embed\/)([A-Za-z0-9_-]{6,20})(?:[?&][^\s]*)?\s*$/iu;
 
-function getYouTubeVideoId(line: string): string | null {
+function getYouTubeEmbed(line: string): { variant: "landscape" | "short"; videoId: string } | null {
   const match = YOUTUBE_EMBED_PATTERN.exec(line);
-  return match ? (match[1] ?? match[2] ?? null) : null;
+  if (!match) return null;
+  const videoId = match[1] ?? match[3];
+  if (!videoId) return null;
+  return { variant: match[2]?.startsWith("shorts/") ? "short" : "landscape", videoId };
 }
 
 function isBlockStart(line: string): boolean {
-  return /^(?:\s{0,3}#{1,3}\s+|\s{0,3}>\s?|\s{0,3}```|\s{0,3}-{3,}\s*$)/u.test(line) || getYouTubeVideoId(line) !== null;
+  return /^(?:\s{0,3}#{1,3}\s+|\s{0,3}>\s?|\s{0,3}```|\s{0,3}-{3,}\s*$)/u.test(line) || getYouTubeEmbed(line) !== null;
 }
 
 function renderBlocks(markdown: string): ReactNode[] {
@@ -117,10 +120,10 @@ function renderBlocks(markdown: string): ReactNode[] {
       continue;
     }
 
-    const youtubeVideoId = getYouTubeVideoId(line);
-    if (youtubeVideoId) {
+    const youtubeEmbed = getYouTubeEmbed(line);
+    if (youtubeEmbed) {
       index += 1;
-      blocks.push(<YouTubeFacade key={`youtube-${index}`} videoId={youtubeVideoId} />);
+      blocks.push(<YouTubeFacade key={`youtube-${index}`} variant={youtubeEmbed.variant} videoId={youtubeEmbed.videoId} />);
       continue;
     }
 
