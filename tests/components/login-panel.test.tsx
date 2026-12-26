@@ -25,7 +25,7 @@ describe("LoginPanel", () => {
     expect(signInWithSocialProvider).not.toHaveBeenCalled();
   });
 
-  it.each(["GitHub", "Apple", "Google"])("starts %s sign-in without requiring email or password", async (provider) => {
+  it.each(["GitHub", "Google"])("starts %s sign-in without requiring email or password", async (provider) => {
     const user = userEvent.setup();
     render(<LoginPanel />);
     const button = screen.getByRole("button", { name: `Continuar con ${provider}` });

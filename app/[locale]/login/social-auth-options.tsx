@@ -20,7 +20,7 @@ export function SocialAuthOptions() {
     <form action={action} className="grid gap-space-sm border-b border-border pb-space-md">
       <div aria-label={t("Continuar con una cuenta externa")} aria-busy={pending} className="flex justify-center gap-space-sm" role="group">
         {Object.keys(socialProviders).filter(isSocialProvider).map((provider) => (
-          <Button aria-label={`${t("Continuar con")} ${socialProviders[provider]}`} className={provider === "apple" ? "size-11 border-0 p-0" : "size-11 p-0"} disabled={pending} key={provider} name="provider" title={socialProviders[provider]} type="submit" value={provider} variant="secondary">
+          <Button aria-label={`${t("Continuar con")} ${socialProviders[provider]}`} className="size-11 p-0" disabled={pending} key={provider} name="provider" title={socialProviders[provider]} type="submit" value={provider} variant="secondary">
             <SocialProviderLogo provider={provider} />
           </Button>
         ))}
