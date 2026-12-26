@@ -178,6 +178,26 @@ test.describe("landing editorial", () => {
     await expect(page.getByRole("textbox", { name: /DESCRIPCIÓN DEL REQUERIMIENTO/ })).toBeVisible();
   });
 
+  test("shows the read more button on mobile blog cards", async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.goto("/es/", { waitUntil: "networkidle" });
+    await page.locator("#blog").scrollIntoViewIfNeeded();
+
+    const carousel = page.getByRole("region", { name: "Carrusel de publicaciones técnicas" });
+    const readMore = carousel.getByRole("link", { name: /Seguir leyendo/u });
+    await readMore.scrollIntoViewIfNeeded();
+    await expect(readMore).toBeVisible();
+    await expect(readMore).toHaveAttribute("href", /^\/es\/blog\//u);
+    const isFullyInsideCard = await readMore.evaluate((element) => {
+      const card = element.closest("article");
+      if (!card) return false;
+      const linkBox = element.getBoundingClientRect();
+      const cardBox = card.getBoundingClientRect();
+      return linkBox.top >= cardBox.top && linkBox.bottom <= cardBox.bottom;
+    });
+    expect(isFullyInsideCard).toBe(true);
+  });
+
   test("keeps the pinned demos above the capabilities section", async ({ page }) => {
     await page.goto("/es/", { waitUntil: "networkidle" });
     await page.locator("#demos").scrollIntoViewIfNeeded();
