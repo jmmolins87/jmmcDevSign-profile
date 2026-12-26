@@ -7,7 +7,7 @@ import { adminCopy } from "@/app/[locale]/admin/_components/admin-copy";
 import { requireAdmin } from "@/app/[locale]/admin/_components/admin-guard";
 import { AdminShell, BarChart, KpiCard, Ranking } from "@/app/[locale]/admin/_components/admin-shell";
 import { listMembershipRequests } from "@/app/[locale]/auth/membership-data";
-import { parseRangeDays, percentChange, summarizeClicks, summarizeTraffic } from "@/app/lib/analytics";
+import { clicksPer100Views, parseRangeDays, percentChange, summarizeClicks, summarizeTraffic } from "@/app/lib/analytics";
 import { loadAnalytics } from "@/app/lib/analytics-server";
 import { isLocale, type Locale } from "@/app/lib/i18n";
 import { createServerSupabaseClient } from "@/app/lib/supabase/server";
@@ -49,7 +49,15 @@ async function Overview({ locale, searchParams }: { locale: Locale; searchParams
       <BarChart label={t.pageviews} series={traffic.series.map((point) => ({ day: point.day, value: point.views }))} />
       <div className="grid gap-space-md lg:grid-cols-2">
         <Ranking emptyLabel={t.noData} rows={traffic.topPages.slice(0, 8)} title={t.topPages} />
-        <Ranking emptyLabel={t.noData} rows={clicks.byPost.slice(0, 8)} title={t.byPost} />
+        <Ranking emptyLabel={t.noData} rows={clicks.bySource.slice(0, 8)} title={t.byPost} />
+      </div>
+      <div className="grid gap-space-md lg:grid-cols-2">
+        <Ranking emptyLabel={t.noData} rows={traffic.topPosts.slice(0, 8)} title={t.topPosts} />
+        <article className="border border-border bg-surface p-space-lg">
+          <p className="font-mono text-mono-code uppercase tracking-[0.14em] text-on-surface-variant">{t.clicksPer100}</p>
+          <p className="mt-space-sm font-headline text-display-sm text-primary">{clicksPer100Views(clicks.totalClicks, traffic.totalViews)}</p>
+          <p className="mt-space-sm text-body-sm text-on-surface-variant">{t.ideasTitle}: {t.ideasBody}</p>
+        </article>
       </div>
       <p className="text-body-sm text-on-surface-variant">{t.consentNote}</p>
     </AdminShell>

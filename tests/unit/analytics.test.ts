@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   classifyLinkKind,
   classifyReferrer,
+  clickSourceFromPath,
   clicksCsv,
+  clicksPer100Views,
   deviceFromUserAgent,
+  isBotUserAgent,
   isExcludedPath,
+  parseRangeDays,
   normalizeTrackedPath,
   postSlugFromPath,
   summarizeClicks,
@@ -71,8 +75,21 @@ describe("analytics aggregation", () => {
     const summary = summarizeClicks(clicks, 7, today);
     expect(summary.totalClicks).toBe(3);
     expect(summary.previousClicks).toBe(7);
-    expect(summary.byPost[0]).toEqual({ name: "a", total: 3 });
+    expect(summary.bySource[0]).toEqual({ name: "a", total: 3 });
     expect(summary.byKind[0].name).toBe("external");
+  });
+
+  it("keys clicks by source page across the whole site", () => {
+    expect(clickSourceFromPath("/es/blog/un-post")).toBe("un-post");
+    expect(clickSourceFromPath("/es")).toBe("inicio");
+    expect(clickSourceFromPath("/en/projects")).toBe("projects");
+    expect(clickSourceFromPath("/fr/blog/x")).toBeNull();
+    expect(isBotUserAgent("Googlebot/2.1")).toBe(true);
+    expect(isBotUserAgent("Mozilla/5.0 (iPhone) Mobile")).toBe(false);
+    expect(clicksPer100Views(25, 200)).toBe(12.5);
+    expect(clicksPer100Views(5, 0)).toBe(0);
+    expect(parseRangeDays("90")).toBe(90);
+    expect(parseRangeDays("999")).toBe(30);
   });
 
   it("builds CSV exports", () => {
