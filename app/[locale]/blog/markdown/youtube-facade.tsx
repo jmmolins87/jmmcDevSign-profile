@@ -21,7 +21,7 @@ const copy = {
   },
 } as const;
 
-export function YouTubeFacade({ videoId }: { videoId: string }) {
+export function YouTubeFacade({ variant = "landscape", videoId }: { variant?: "landscape" | "short"; videoId: string }) {
   const locale = useLocale();
   const t = copy[locale];
   const [loaded, setLoaded] = useState(false);
@@ -40,7 +40,14 @@ export function YouTubeFacade({ videoId }: { videoId: string }) {
   }, []);
 
   return (
-    <div className="mx-auto aspect-[9/16] w-full max-w-sm border border-border bg-surface-container-lowest">
+    <div
+      className={
+        variant === "short"
+          ? "mx-auto aspect-[9/16] w-full max-w-sm border border-border bg-surface-container-lowest"
+          : "aspect-video w-full border border-border bg-surface-container-lowest"
+      }
+      data-youtube-variant={variant}
+    >
       {loaded ? (
         <iframe
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

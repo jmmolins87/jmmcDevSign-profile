@@ -26,6 +26,20 @@ describe("MarkdownRenderer", () => {
     expect(document.querySelector("hr")).toBeInTheDocument();
   });
 
+  it("renders long videos full width in 16:9 and Shorts vertical", () => {
+    render(
+      <MarkdownRenderer
+        markdown={"::youtube[b5yQloRESiw]\n\nhttps://www.youtube.com/shorts/REtjSxuY2oo"}
+      />,
+    );
+
+    const longVideo = document.querySelector('[data-youtube-variant="landscape"]');
+    const shortVideo = document.querySelector('[data-youtube-variant="short"]');
+    expect(longVideo).toHaveClass("aspect-video", "w-full");
+    expect(longVideo).not.toHaveClass("max-w-sm");
+    expect(shortVideo).toHaveClass("aspect-[9/16]", "max-w-sm");
+  });
+
   it("discards raw HTML and unsafe link or image schemes", () => {
     render(
       <MarkdownRenderer
