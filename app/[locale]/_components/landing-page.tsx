@@ -212,7 +212,6 @@ const projects: readonly LandingProject[] = [
     description: "E-commerce de floristería en Segovia con catálogo, pedidos online y contenido gestionado con Storyblok como CMS headless, desplegado en Vercel.",
     name: "Flor de Loto",
     stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Storyblok", "Vercel"],
-    url: "https://flor-d-loto-glass.vercel.app",
   },
   {
     description: "Portal corporativo del grupo de servicios TIC: ciberseguridad, desarrollo de software, comunicaciones, despliegues, mantenimiento y soporte para grandes organizaciones.",
